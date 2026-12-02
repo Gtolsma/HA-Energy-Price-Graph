@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.1] - 2026-12-02
+
+### Fixed
+
+- Selecting tomorrow in the Energy date picker showed *No statistics found* in the electricity and gas price graphs, even when tomorrow's prices were already known. The graph now shows tomorrow's prices as a dashed line, with the average price and the cheapest and most expensive hours of that day.
+- The average price line (and the height of the cheapest / most expensive hours bands) of today also counted tomorrow's prices once they were published. Only the prices of the period shown in the graph are used now.
+
 ## [1.9.0] - 2026-11-10
 
 ### Added

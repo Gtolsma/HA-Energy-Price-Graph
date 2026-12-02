@@ -1224,18 +1224,28 @@ function runData(points, include) {
   return out;
 }
 
-function withOverlays(data, ov, style, now = Date.now()) {
+/**
+ * Markers over the measured prices and the upcoming prices. With `range`
+ * ({ start, end }, the visible part of the time axis) only the prices inside
+ * it count, so tomorrow's prices do not change today's average. Without
+ * measured prices (a day in the future) the upcoming prices are used alone.
+ */
+function withOverlays(data, ov, style, now = Date.now(), range = null) {
   if (!Array.isArray(data) || !ov) return data;
+  const forecastSeries = data.find(
+    (s) => String(s?.id || "").startsWith(FORECAST_PREFIX) && s.epgReference === ov.reference
+  );
   const ref =
     data.find((s) => s?.id === `${ov.reference}-mean`) ||
-    data.find((s) => s?.type === "line" && !isOwnSeries(s));
+    data.find((s) => s?.type === "line" && !isOwnSeries(s)) ||
+    forecastSeries;
   if (!ref) return data;
-  const measured = seriesPoints(ref);
+  const measured = ref === forecastSeries ? [] : seriesPoints(ref);
   const lastMeasured = measured.length ? measured[measured.length - 1][0] : -Infinity;
-  const forecast = seriesPoints(
-    data.find((s) => String(s?.id || "").startsWith(FORECAST_PREFIX) && s.epgReference === ov.reference)
-  ).filter(([t]) => t > lastMeasured);
-  const points = [...measured, ...forecast];
+  const forecast = seriesPoints(forecastSeries).filter(([t]) => t > lastMeasured);
+  const from = Number.isFinite(range?.start) ? range.start : -Infinity;
+  const to = Number.isFinite(range?.end) ? range.end : Infinity;
+  const points = [...measured, ...forecast].filter(([t]) => t >= from && t < to);
   if (!points.length) return data;
 
   const out = [...data];
@@ -1612,6 +1622,59 @@ function wrapTooltip(chart) {
   chart.options = { ...opts, tooltip: { ...tooltip, formatter } };
 }
 
+/** The visible part of the time axis of the chart options: { start, end }. */
+function axisRange(options) {
+  const axis = Array.isArray(options?.xAxis) ? options.xAxis[0] : options?.xAxis;
+  if (!axis) return null;
+  const start = axis.min instanceof Date || typeof axis.min === "number" ? toMs(axis.min) : NaN;
+  const end = axis.max instanceof Date || typeof axis.max === "number" ? toMs(axis.max) : NaN;
+  if (!Number.isFinite(start) && !Number.isFinite(end)) return null;
+  return { start, end };
+}
+
+/* ------------------------------------------------------------------------ *
+ * Days in the future
+ *
+ * The statistics chart shows "No statistics found" instead of a graph when
+ * the recorder has no prices for the selected period, which is always the
+ * case for tomorrow. When the upcoming prices cover part of that period, the
+ * card gets an empty placeholder statistic instead: the chart then draws its
+ * (empty) axes, and the upcoming prices are added as dashed lines with their
+ * markers like on any other day. The placeholder has no values, so the chart
+ * draws no line or legend item for it.
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Placeholder statistics for a period without statistics but with upcoming
+ * prices, or null when not needed. `pointsFor(entity)` gives the upcoming
+ * prices of a forecast entity.
+ */
+function futureStatistics(stats, forecasts, start, end, pointsFor, now = Date.now()) {
+  if (!stats || typeof stats !== "object" || Object.keys(stats).length) return null;
+  if (!Array.isArray(forecasts) || !Number.isFinite(start) || !Number.isFinite(end) || !(end > now)) return null;
+  const covers = (f) => (pointsFor(f.entity) || []).some(([t]) => t >= start && t < end && t + HOUR > now);
+  const f = forecasts.find(covers);
+  return f ? { [f.reference]: [{ start, end: start + HOUR }] } : null;
+}
+
+const FUTURE_REDRAW = Symbol("energyPriceGraphFutureRedraw");
+
+/** Show the upcoming prices on a statistics-graph card for a future period. */
+function handleFuture(card) {
+  const forecasts = cardConfig(card)?.[FORECAST_KEY];
+  const hass = card.hass;
+  if (!Array.isArray(forecasts) || !forecasts.length || !hass) return;
+  const redraw = (card[FUTURE_REDRAW] ??= () => card.requestUpdate?.());
+  const stats = futureStatistics(
+    card._statistics,
+    forecasts,
+    toMs(card._energyStart),
+    toMs(card._energyEnd),
+    (entity) => forecastFor(hass, entity, redraw)
+  );
+  if (stats) card._statistics = stats;
+}
+
 /** Redraw a chart, e.g. when upcoming prices arrived from the integration. */
 function refreshChart(chart) {
   if (chart.isConnected && Array.isArray(chart.data)) chart.data = [...chart.data];
@@ -1636,7 +1699,9 @@ function patchChartBase(cls) {
           if (Array.isArray(cfg?.[FORECAST_KEY])) {
             data = withForecast(data, cfg[FORECAST_KEY], hass, style, () => refreshChart(this));
           }
-          if (cfg?.[OVERLAY_KEY]) data = withOverlays(data, cfg[OVERLAY_KEY], style);
+          if (cfg?.[OVERLAY_KEY]) {
+            data = withOverlays(data, cfg[OVERLAY_KEY], style, Date.now(), axisRange(this.options));
+          }
           if (cfg?.[COMPARE_KEY]) data = compareFor(card, this, data, style);
           this.data = data;
         }
@@ -2025,6 +2090,11 @@ function patchStatisticsCard(cls) {
   proto.updated = function (changed) {
     const result = original?.call(this, changed);
     decorateHeader(this);
+    try {
+      handleFuture(this);
+    } catch (e) {
+      console.warn(TAG, "could not show the upcoming prices of a future day", e);
+    }
     try {
       handleCompare(this);
     } catch (e) {
@@ -3544,4 +3614,7 @@ export {
   timingShares,
   withForecast,
   withOverlays,
+  axisRange,
+  futureStatistics,
+  handleFuture,
 };
