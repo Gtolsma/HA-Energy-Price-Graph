@@ -38,7 +38,7 @@ The screenshot above shows a sunny Sunday afternoon at 15:40:
 | In the graph | Meaning |
 |---|---|
 | Solid line | Prices recorded so far today |
-| Dashed line ┄ | Upcoming prices (forecast) for the rest of the day |
+| Dashed line ┄ | Upcoming prices (forecast) for the rest of the day; select tomorrow in the date picker to see tomorrow's prices once they are known |
 | Grey dashed vertical line | The current time |
 | Dotted horizontal line | Average import price of the day, including upcoming prices |
 | 🟩 Green band | The cheapest hours of the day (here 3) |

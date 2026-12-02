@@ -45,6 +45,9 @@ import {
   waterSources,
   withForecast,
   withOverlays,
+  axisRange,
+  futureStatistics,
+  handleFuture,
 } from "../../custom_components/energy_price_graph/frontend/energy-price-graph.js";
 
 const HOUR = 3600000;
@@ -550,6 +553,106 @@ describe("withOverlays", () => {
     const out = withOverlays([...measured, forecast], ov, "stepped");
     const avg = out.find((s) => s.id === "epg-overlay-average");
     assert.ok(Math.abs(avg.data[0][1] - 0.2) < 1e-9);
+  });
+});
+
+describe("withOverlays on a day in the future or with tomorrow's prices", () => {
+  const colors = { good: "#0f0", bad: "#f00", muted: "#888" };
+  const ov = { reference: "sensor.price", now: false, average: true, cheapest: 2, negative: false, colors };
+  const forecast = (points) => ({ id: "epg-forecast-0", type: "line", epgReference: "sensor.price", data: points });
+
+  it("uses the upcoming prices alone when nothing was measured", () => {
+    const prices = Array.from({ length: 24 }, (_, i) => 0.2 + i / 100);
+    const out = withOverlays([forecast(day(prices))], ov, "stepped", T0 - HOUR, { start: T0, end: T0 + DAY });
+    const avg = out.find((s) => s.id === "epg-overlay-average");
+    assert.ok(Math.abs(avg.data[0][1] - 0.315) < 1e-9);
+    assert.equal(avg.xAxisIndex, undefined);
+    const cheapest = out.find((s) => s.id === "epg-overlay-cheapest");
+    assert.deepEqual(cheapest.data.map(([t]) => t), [T0, T0 + HOUR, T0 + 2 * HOUR, T0 + 2 * HOUR]);
+  });
+
+  it("leaves prices outside the visible period out of the average", () => {
+    const measured = [{ id: "sensor.price-mean", type: "line", data: day(Array(12).fill(0.3)) }];
+    // The rest of today at 0.1, tomorrow at 1.0.
+    const upcoming = forecast([...day(Array(12).fill(0.1), T0 + 12 * HOUR), ...day(Array(24).fill(1), T0 + DAY)]);
+    const out = withOverlays([...measured, upcoming], ov, "stepped", T0 + 12 * HOUR, { start: T0, end: T0 + DAY });
+    const avg = out.find((s) => s.id === "epg-overlay-average");
+    assert.ok(Math.abs(avg.data[0][1] - 0.2) < 1e-9);
+    assert.equal(avg.data[1][0], T0 + DAY);
+  });
+
+  it("shows tomorrow's markers when tomorrow is selected", () => {
+    const upcoming = forecast([...day(Array(24).fill(0.1)), ...day(Array(24).fill(1), T0 + DAY)]);
+    const out = withOverlays([upcoming], ov, "stepped", T0 + 18 * HOUR, { start: T0 + DAY, end: T0 + 2 * DAY });
+    const avg = out.find((s) => s.id === "epg-overlay-average");
+    assert.equal(avg.data[0][1], 1);
+    assert.equal(avg.data[0][0], T0 + DAY);
+  });
+});
+
+describe("axisRange", () => {
+  it("reads the visible period of the time axis", () => {
+    assert.deepEqual(axisRange({ xAxis: [{ min: new Date(T0), max: new Date(T0 + DAY) }, { id: "hidden" }] }), {
+      start: T0,
+      end: T0 + DAY,
+    });
+    assert.deepEqual(axisRange({ xAxis: { min: T0 } }), { start: T0, end: NaN });
+  });
+
+  it("returns null without bounds", () => {
+    assert.equal(axisRange(undefined), null);
+    assert.equal(axisRange({ xAxis: [{ type: "time" }] }), null);
+    assert.equal(axisRange({ xAxis: [{ min: () => 0 }] }), null);
+  });
+});
+
+describe("futureStatistics", () => {
+  const forecasts = [
+    { entity: "sensor.fc_import", reference: "sensor.import" },
+    { entity: "sensor.fc_export", reference: "sensor.export" },
+  ];
+  const tomorrow = day(Array(24).fill(0.3), T0 + DAY);
+  const now = T0 + 18 * HOUR;
+
+  it("adds an empty placeholder when tomorrow's prices are known", () => {
+    const points = { "sensor.fc_import": [], "sensor.fc_export": tomorrow };
+    const out = futureStatistics({}, forecasts, T0 + DAY, T0 + 2 * DAY, (e) => points[e], now);
+    assert.deepEqual(out, { "sensor.export": [{ start: T0 + DAY, end: T0 + DAY + HOUR }] });
+  });
+
+  it("does nothing when there are statistics, no prices for the period, or the period has passed", () => {
+    const pointsFor = () => tomorrow;
+    assert.equal(futureStatistics({ "sensor.import": [] }, forecasts, T0 + DAY, T0 + 2 * DAY, pointsFor, now), null);
+    assert.equal(futureStatistics(undefined, forecasts, T0 + DAY, T0 + 2 * DAY, pointsFor, now), null);
+    assert.equal(futureStatistics({}, forecasts, T0 + 2 * DAY, T0 + 3 * DAY, pointsFor, now), null);
+    assert.equal(futureStatistics({}, forecasts, T0 - DAY, T0, pointsFor, now), null);
+    assert.equal(futureStatistics({}, [], T0 + DAY, T0 + 2 * DAY, pointsFor, now), null);
+    assert.equal(futureStatistics({}, forecasts, NaN, NaN, pointsFor, now), null);
+  });
+});
+
+describe("handleFuture", () => {
+  it("gives a card without statistics for tomorrow the placeholder", () => {
+    // A period starting a day after now, whatever the date the tests run on.
+    const now = Date.now();
+    const start = new Date(now + DAY);
+    const prices = Array.from({ length: 24 }, (_, i) => ({
+      start: new Date(start.getTime() + i * HOUR).toISOString(),
+      price: 0.3,
+    }));
+    const card = {
+      _config: { energy_price_graph_forecast: [{ entity: "sensor.fc", reference: "sensor.price" }] },
+      hass: { states: { "sensor.fc": { state: "0.3", attributes: { prices } } } },
+      _statistics: {},
+      _energyStart: start,
+      _energyEnd: new Date(now + 2 * DAY),
+    };
+    handleFuture(card);
+    assert.deepEqual(Object.keys(card._statistics), ["sensor.price"]);
+    // Statistics that arrive later are left alone.
+    card._statistics = { "sensor.price": [{ start: 1, mean: 0.2 }] };
+    handleFuture(card);
+    assert.equal(card._statistics["sensor.price"][0].mean, 0.2);
   });
 });
 
