@@ -2,3 +2,6 @@
 # version that pytest-homeassistant-custom-component installs.
 pytest-homeassistant-custom-component==0.13.375
 home-assistant-frontend==20261125.1
+# The version Home Assistant 2026.10 pins; newer ones lack a function that the
+# test plugin patches. Raise it together with the test plugin.
+habluetooth==7.1.2
