@@ -3,7 +3,6 @@
 from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder import Recorder
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
@@ -14,6 +13,7 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
 )
 
+from .common import save_grid
 from .test_init import _setup
 
 PREFIX = "sensor.energy_price_graph_"
@@ -113,32 +113,14 @@ async def test_sensors(
     )
     await async_wait_recording_done(hass)
 
-    manager = await async_get_manager(hass)
-    await manager.async_update(
-        {
-            "energy_sources": [
-                {
-                    "type": "grid",
-                    "flow_from": [
-                        {
-                            "stat_energy_from": "sensor.energy_in",
-                            "stat_cost": "sensor.cost_in",
-                            "entity_energy_price": "sensor.price",
-                            "number_energy_price": None,
-                        }
-                    ],
-                    "flow_to": [
-                        {
-                            "stat_energy_to": "sensor.energy_out",
-                            "stat_compensation": "sensor.comp_out",
-                            "entity_energy_price": "sensor.export_price",
-                            "number_energy_price": None,
-                        }
-                    ],
-                    "cost_adjustment_day": 0,
-                }
-            ]
-        }
+    await save_grid(
+        hass,
+        stat_energy_from="sensor.energy_in",
+        stat_cost="sensor.cost_in",
+        entity_energy_price="sensor.price",
+        stat_energy_to="sensor.energy_out",
+        stat_compensation="sensor.comp_out",
+        entity_energy_price_export="sensor.export_price",
     )
     hass.config.currency = "EUR"
     await _setup(hass)

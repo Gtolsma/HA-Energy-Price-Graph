@@ -3,7 +3,6 @@
 from datetime import datetime, timedelta
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.components.energy.data import async_get_manager
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
@@ -22,6 +21,7 @@ from custom_components.energy_price_graph.hours import (
     periods,
 )
 
+from .common import save_grid
 from .test_init import _setup
 
 TZ = "Europe/Amsterdam"
@@ -157,25 +157,10 @@ async def _prepare(
             ],
         },
     )
-    manager = await async_get_manager(hass)
-    await manager.async_update(
-        {
-            "energy_sources": [
-                {
-                    "type": "grid",
-                    "flow_from": [
-                        {
-                            "stat_energy_from": "sensor.energy_in",
-                            "stat_cost": None,
-                            "entity_energy_price": "sensor.price",
-                            "number_energy_price": None,
-                        }
-                    ],
-                    "flow_to": [],
-                    "cost_adjustment_day": 0,
-                }
-            ]
-        }
+    await save_grid(
+        hass,
+        stat_energy_from="sensor.energy_in",
+        entity_energy_price="sensor.price",
     )
 
 

@@ -1,7 +1,8 @@
 """Read the price sensors and grid statistics from the energy preferences.
 
-Supports the current schema (prices and statistics directly on the grid
-source) and the older one (flow_from / flow_to lists), like the frontend.
+Supports the sources of Home Assistant 2027.1 (a resource and a role), the
+energy_sources before that (prices and statistics directly on the grid source)
+and the older ones with flow_from / flow_to lists.
 """
 
 from __future__ import annotations
@@ -87,6 +88,25 @@ class EnergySetup:
     exports: list[Flow] = field(default_factory=list)
 
 
+def energy_sources(prefs: Any) -> list[tuple[str | None, dict[str, Any]]]:
+    """The energy sources with their kind ("grid", "gas", ...).
+
+    Home Assistant 2027.1 stores them as "sources" with a resource and a role
+    ("meter", "production", ...) instead of as "energy_sources" with a type.
+    """
+    prefs = prefs or {}
+    if "sources" not in prefs:
+        return [(src.get("type"), src) for src in prefs.get("energy_sources") or []]
+    out: list[tuple[str | None, dict[str, Any]]] = []
+    for src in prefs["sources"] or []:
+        kind = src.get("type")
+        if kind == "meter":
+            resource = src.get("resource")
+            kind = "grid" if resource == "electricity" else resource
+        out.append((kind, src))
+    return out
+
+
 def parse_prefs(
     prefs: dict[str, Any] | None, cost_sensors: dict[str, str] | None = None
 ) -> EnergySetup:
@@ -102,14 +122,14 @@ def parse_prefs(
             return float(value)
         return current
 
-    for src in (prefs or {}).get("energy_sources") or []:
-        if src.get("type") == "gas":
+    for kind, src in energy_sources(prefs):
+        if kind == "gas":
             setup.gas_price = first(setup.gas_price, src.get("entity_energy_price"))
             continue
-        if src.get("type") != "grid":
+        if kind != "grid":
             continue
         setup.has_grid = True
-        # current schema
+        # prices and statistics on the source itself
         setup.import_price = first(setup.import_price, src.get("entity_energy_price"))
         setup.export_price = first(
             setup.export_price, src.get("entity_energy_price_export")
