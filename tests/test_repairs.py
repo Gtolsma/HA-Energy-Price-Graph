@@ -1,9 +1,9 @@
 """Tests for the repair issues."""
 
-from homeassistant.components.energy.data import async_get_manager
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
+from .common import save_grid
 from .test_init import _setup
 
 DOMAIN = "energy_price_graph"
@@ -35,49 +35,14 @@ async def test_frontend_issue(hass: HomeAssistant, hass_ws_client) -> None:
 
 
 async def test_no_price_sensor_issue(hass: HomeAssistant) -> None:
-    manager = await async_get_manager(hass)
-    await manager.async_update(
-        {
-            "energy_sources": [
-                {
-                    "type": "grid",
-                    "flow_from": [
-                        {
-                            "stat_energy_from": "sensor.in",
-                            "stat_cost": None,
-                            "entity_energy_price": None,
-                            "number_energy_price": 0.3,
-                        }
-                    ],
-                    "flow_to": [],
-                    "cost_adjustment_day": 0,
-                }
-            ]
-        }
-    )
+    await save_grid(hass, stat_energy_from="sensor.in", number_energy_price=0.3)
     await _setup(hass)
     registry = ir.async_get(hass)
     assert registry.async_get_issue(DOMAIN, "no_price_sensor") is not None
 
     # Adding a price sensor to the energy settings removes the issue.
-    await manager.async_update(
-        {
-            "energy_sources": [
-                {
-                    "type": "grid",
-                    "flow_from": [
-                        {
-                            "stat_energy_from": "sensor.in",
-                            "stat_cost": None,
-                            "entity_energy_price": "sensor.price",
-                            "number_energy_price": None,
-                        }
-                    ],
-                    "flow_to": [],
-                    "cost_adjustment_day": 0,
-                }
-            ]
-        }
+    await save_grid(
+        hass, stat_energy_from="sensor.in", entity_energy_price="sensor.price"
     )
     await hass.async_block_till_done()
     assert registry.async_get_issue(DOMAIN, "no_price_sensor") is None

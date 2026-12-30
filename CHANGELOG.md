@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.2b1] - 2026-12-31
+
+### Fixed
+
+- Home Assistant 2027.1: all sensors were unavailable, and the cheapest and most expensive hours were missing, because the Energy settings are stored in a new format. The integration now reads both the new and the old format.
+
 ## [1.9.1] - 2026-12-02
 
 ### Fixed

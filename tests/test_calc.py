@@ -110,6 +110,58 @@ def test_parse_prefs_current_schema_and_overrides() -> None:
     assert setup.exports == [Flow("sensor.out", None)]
 
 
+def test_parse_prefs_2027_1() -> None:
+    """Sources with a resource and a role, as stored since Home Assistant 2027.1."""
+    prefs = {
+        "sources": [
+            {
+                "resource": "gas",
+                "type": "meter",
+                "stat_energy_from": "sensor.gas",
+                "entity_energy_price": "sensor.gas_price",
+            },
+            {
+                "resource": "electricity",
+                "type": "production",
+                "stat_energy_from": "sensor.solar",
+            },
+            {
+                "resource": "electricity",
+                "type": "storage",
+                "stat_energy_from": "sensor.battery_out",
+                "stat_energy_to": "sensor.battery_in",
+            },
+            {
+                "resource": "water",
+                "type": "meter",
+                "stat_energy_from": "sensor.water",
+                "entity_energy_price": "sensor.water_price",
+            },
+            {
+                "resource": "electricity",
+                "type": "meter",
+                "stat_energy_from": "sensor.in",
+                "stat_energy_to": "sensor.out",
+                "stat_cost": None,
+                "stat_compensation": None,
+                "entity_energy_price": "sensor.price",
+                "number_energy_price": None,
+                "entity_energy_price_export": "sensor.export_price",
+                "number_energy_price_export": None,
+            },
+        ],
+        "devices": [],
+        "fixed_costs": [],
+    }
+    setup = parse_prefs(prefs, {"sensor.in": "sensor.in_cost"})
+    assert setup.has_grid
+    assert setup.import_price == "sensor.price"
+    assert setup.export_price == "sensor.export_price"
+    assert setup.gas_price == "sensor.gas_price"
+    assert setup.imports == [Flow("sensor.in", "sensor.in_cost")]
+    assert setup.exports == [Flow("sensor.out", None)]
+
+
 def test_parse_prefs_empty() -> None:
     setup = parse_prefs(None)
     assert not setup.has_grid
