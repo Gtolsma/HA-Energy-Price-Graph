@@ -15,148 +15,161 @@
       "init": {
         "title": "Energy Price Graph options",
         "description": "Changes apply the next time you open the Energy dashboard.",
-        "sections": {
-          "graph": {
-            "name": "Price graph",
-            "description": "How the price graph looks and on which tabs it is shown.",
-            "data": {
-              "period": "Resolution",
-              "line_style": "Line style",
-              "views": "Show the price graph on tabs",
-              "show_export": "Show export price",
-              "minmax": "Show min/max per period",
-              "show_compare": "Show the compare period"
-            },
-            "data_description": {
-              "period": "Auto (fine) shows every price step (5-minute data, so quarter-hour prices change exactly at :00, :15, :30 and :45) for periods up to a week within the recorder history, and hourly or daily averages for longer periods. Auto uses hourly averages for a day. 5-minute data is kept as long as your recorder keeps history (purge_keep_days, default 10 days).",
-              "line_style": "Straight connects the points directly. Stepped shows the exact price per period. Smooth draws a rounded curve.",
-              "views": "Tabs of the Energy dashboard where the electricity price graph is shown.",
-              "show_export": "Adds a second line when the export price is a different sensor than the import price.",
-              "minmax": "Also draws the lowest and highest price within each period.",
-              "show_compare": "When Compare data is on in the Energy date picker, also draws the prices of the previous period (or the same period last year) as a faded line, shifted onto the selected period."
-            }
-          },
-          "markers": {
-            "name": "Markers in the graph",
-            "description": "Extra lines and highlighted areas in the price graph.",
-            "data": {
-              "show_now_line": "Show a line at the current time",
-              "show_average_line": "Show the average price as a line",
-              "cheapest_hours": "Highlight the cheapest hours per day",
-              "expensive_hours": "Highlight the most expensive hours per day",
-              "show_hours_card": "Show the cheap and expensive hours card",
-              "block_hours": "Cheapest block of consecutive hours",
-              "highlight_negative": "Highlight negative prices"
-            },
-            "data_description": {
-              "show_now_line": "Vertical dashed line at the current time when the selected period includes now.",
-              "show_average_line": "Horizontal dotted line at the average import price of the period shown (including upcoming prices).",
-              "cheapest_hours": "Shades the N cheapest hours of each day (0 = off), for example to plan the washing machine or charging. Only for days of which (almost) all prices are known, so with a forecast also today and tomorrow.",
-              "expensive_hours": "Shades the N most expensive hours of each day orange (0 = off), for example to avoid using much power or to discharge a home battery. An hour is never marked as both cheapest and most expensive.",
-              "show_hours_card": "Card above Average price on the Electricity tab with today's cheapest and most expensive hours as bars. Only shown when at least one of the two sliders above is set.",
-              "block_hours": "Looks for the cheapest run of N hours in a row (0 = off), for example for a washing machine or dishwasher. Used by the sensor Cheapest block start, which gives the start, the end and the average price.",
-              "highlight_negative": "Shades the area below zero and draws a zero line when the price is negative."
-            }
-          },
-          "current": {
-            "name": "Current price",
-            "description": "Chips with the current price in the header of the graph.",
-            "data": {
-              "show_current": "Show current price",
-              "show_price_colors": "Colour the current price",
-              "price_color_threshold": "Margin around the average"
-            },
-            "data_description": {
-              "show_current": "Small chips in the card header with the current price.",
-              "show_price_colors": "Green when the current price is favourable compared to today's average price (the whole day when a forecast is available, otherwise the prices so far today) (low for import and gas, high for export), orange around the average, red when unfavourable.",
-              "price_color_threshold": "How far the price may differ from today's average and still count as average (orange). Measured against the average price or, when prices are close to zero, against half of today's price range."
-            }
-          },
-          "average": {
-            "name": "Average price",
-            "description": "Card below Energy distribution on the Electricity tab.",
-            "data": {
-              "show_average": "Show average price",
-              "show_savings": "Show result as an amount",
-              "show_timing": "Show timing",
-              "import_surcharge": "Surcharge on market import price (per kWh)",
-              "export_surcharge": "Surcharge on market export price (per kWh)"
-            },
-            "data_description": {
-              "show_average": "Card below Energy distribution on the Electricity tab with your average import and export price for the selected period, next to the average market price.",
-              "show_savings": "Shows how much better or worse you did than the market average, in your currency, for import and export separately and in total.",
-              "show_timing": "Share of your import in the cheapest and most expensive quarter of the hours of each day (for periods up to 35 days). With evenly spread use both are about 25 %.",
-              "import_surcharge": "Added to the average of the import price sensor, for example energy tax and your supplier's markup, when your costs include them but the price sensor does not. 0 = none.",
-              "export_surcharge": "Added to the average of the export price sensor (can be negative, for example a feed-in fee). 0 = none."
-            }
-          },
-          "gas": {
-            "name": "Gas",
-            "description": "Gas price graph.",
-            "data": {
-              "show_gas": "Show gas price",
-              "gas_views": "Show the gas price graph on tabs",
-              "gas_cheapest_hours": "Highlight the cheapest hours per day",
-              "gas_expensive_hours": "Highlight the most expensive hours per day"
-            },
-            "data_description": {
-              "show_gas": "Price graph using the gas price sensor from your energy settings.",
-              "gas_views": "Tabs of the Energy dashboard where the gas price graph is shown.",
-              "gas_cheapest_hours": "Shades the N cheapest hours of each day in the gas price graph (0 = off). Gas prices are often the same all day, so this is off by default.",
-              "gas_expensive_hours": "Shades the N most expensive hours of each day orange in the gas price graph (0 = off)."
-            }
-          },
-          "water": {
-            "name": "Water",
-            "description": "Water costs card.",
-            "data": {
-              "show_water": "Show water costs"
-            },
-            "data_description": {
-              "show_water": "Card on the Water tab with consumption, price and costs compared with the previous period. The price comes from the water source in your energy settings."
-            }
-          },
-          "forecast": {
-            "name": "Forecast (upcoming prices)",
-            "description": "Upcoming prices are drawn as a dashed line; open tomorrow in the date picker to see tomorrow. They are read from the attributes of a sensor (for example Nord Pool, ENTSO-e, Zonneplan or Frank Energie) or, for Nord Pool, Tibber, EnergyZero and easyEnergy in Home Assistant, from the action of the integration.",
-            "data": {
-              "forecast_auto": "Use the price sensor itself",
-              "forecast_import_entity": "Forecast for import price",
-              "forecast_export_entity": "Forecast for export price",
-              "forecast_gas_entity": "Forecast for gas price",
-              "forecast_attribute": "Attribute with the upcoming prices",
-              "forecast_value_key": "Field with the price"
-            },
-            "data_description": {
-              "forecast_auto": "When no forecast sensor is chosen below, look for upcoming prices on the price sensor itself (attributes or integration action).",
-              "forecast_import_entity": "Leave empty to use the price sensor itself (see above) or for no forecast line.",
-              "forecast_export_entity": "Leave empty to use the price sensor itself (see above) or for no forecast line.",
-              "forecast_gas_entity": "Leave empty to use the price sensor itself (see above) or for no forecast line.",
-              "forecast_attribute": "Only read this attribute, for example raw_tomorrow or prices. Leave empty to search all attributes.",
-              "forecast_value_key": "Name of the field with the price in each item, for example value or price_incl_vat. Leave empty to detect it."
-            }
-          },
-          "advanced": {
-            "name": "Advanced",
-            "description": "Overrides for sensors, title and names.",
-            "data": {
-              "title": "Card title",
-              "import_entity": "Import price sensor (override)",
-              "export_entity": "Export price sensor (override)",
-              "gas_entity": "Gas price sensor (override)",
-              "import_name": "Name of import line",
-              "export_name": "Name of export line"
-            },
-            "data_description": {
-              "title": "Leave empty for the default title.",
-              "import_entity": "Leave empty to use the sensor from your energy settings.",
-              "export_entity": "Leave empty to use the sensor from your energy settings.",
-              "gas_entity": "Leave empty to use the sensor from your energy settings.",
-              "import_name": "Leave empty for the default.",
-              "export_name": "Leave empty for the default."
-            }
-          }
+        "menu_options": {
+          "graph": "Price graph",
+          "markers": "Markers in the graph",
+          "current": "Current price",
+          "average": "Average price",
+          "gas": "Gas",
+          "water": "Water",
+          "forecast": "Forecast (upcoming prices)",
+          "advanced": "Advanced",
+          "check": "Check what was found"
         }
+      },
+      "graph": {
+        "title": "Price graph",
+        "description": "How the price graph looks and on which tabs it is shown.",
+        "data": {
+          "period": "Resolution",
+          "line_style": "Line style",
+          "views": "Show the price graph on tabs",
+          "show_export": "Show export price",
+          "minmax": "Show min/max per period",
+          "show_compare": "Show the compare period"
+        },
+        "data_description": {
+          "period": "Auto (fine) shows every price step (5-minute data, so quarter-hour prices change exactly at :00, :15, :30 and :45) for periods up to a week within the recorder history, and hourly or daily averages for longer periods. Auto uses hourly averages for a day. 5-minute data is kept as long as your recorder keeps history (purge_keep_days, default 10 days).",
+          "line_style": "Straight connects the points directly. Stepped shows the exact price per period. Smooth draws a rounded curve.",
+          "views": "Tabs of the Energy dashboard where the electricity price graph is shown.",
+          "show_export": "Adds a second line when the export price is a different sensor than the import price.",
+          "minmax": "Also draws the lowest and highest price within each period.",
+          "show_compare": "When Compare data is on in the Energy date picker, also draws the prices of the previous period (or the same period last year) as a faded line, shifted onto the selected period."
+        }
+      },
+      "markers": {
+        "title": "Markers in the graph",
+        "description": "Extra lines and highlighted areas in the price graph.",
+        "data": {
+          "show_now_line": "Show a line at the current time",
+          "show_average_line": "Show the average price as a line",
+          "cheapest_hours": "Highlight the cheapest hours per day",
+          "expensive_hours": "Highlight the most expensive hours per day",
+          "show_hours_card": "Show the cheap and expensive hours card",
+          "block_hours": "Cheapest and most expensive block of consecutive hours",
+          "highlight_negative": "Highlight negative prices"
+        },
+        "data_description": {
+          "show_now_line": "Vertical dashed line at the current time when the selected period includes now.",
+          "show_average_line": "Horizontal dotted line at the average import price of the period shown (including upcoming prices).",
+          "cheapest_hours": "Shades the N cheapest hours of each day (0 = off), for example to plan the washing machine or charging. Only for days of which (almost) all prices are known, so with a forecast also today and tomorrow.",
+          "expensive_hours": "Shades the N most expensive hours of each day orange (0 = off), for example to avoid using much power or to discharge a home battery. An hour is never marked as both cheapest and most expensive.",
+          "show_hours_card": "Card above Average price on the Electricity tab with the prices of today as a strip of 24 hours, with the cheapest and most expensive hours and blocks marked. Only shown when at least one of the three sliders above is set.",
+          "block_hours": "Looks for the cheapest and the most expensive run of N hours in a row (0 = off), for example for a washing machine or dishwasher. Both are shown in the graph and on the hours card. The sensor Cheapest block start gives the start, the end and the average price of the cheapest one.",
+          "highlight_negative": "Shades the area below zero and draws a zero line when the price is negative."
+        }
+      },
+      "current": {
+        "title": "Current price",
+        "description": "Chips with the current price in the header of the graph.",
+        "data": {
+          "show_current": "Show current price",
+          "show_price_colors": "Colour the current price",
+          "price_color_threshold": "Margin around the average"
+        },
+        "data_description": {
+          "show_current": "Small chips in the card header with the current price.",
+          "show_price_colors": "Green when the current price is favourable compared to today's average price (the whole day when a forecast is available, otherwise the prices so far today) (low for import and gas, high for export), orange around the average, red when unfavourable.",
+          "price_color_threshold": "How far the price may differ from today's average and still count as average (orange). Measured against the average price or, when prices are close to zero, against half of today's price range."
+        }
+      },
+      "average": {
+        "title": "Average price",
+        "description": "Card below Energy distribution on the Electricity tab.",
+        "data": {
+          "show_average": "Show average price",
+          "show_savings": "Show result as an amount",
+          "show_timing": "Show timing",
+          "import_surcharge": "Surcharge on market import price (per kWh)",
+          "export_surcharge": "Surcharge on market export price (per kWh)"
+        },
+        "data_description": {
+          "show_average": "Card below Energy distribution on the Electricity tab with your average import and export price for the selected period, next to the average market price.",
+          "show_savings": "Shows how much better or worse you did than the market average, in your currency, for import and export separately and in total.",
+          "show_timing": "Share of your import in the cheapest and most expensive quarter of the hours of each day (for periods up to 35 days). With evenly spread use both are about 25 %.",
+          "import_surcharge": "Added to the average of the import price sensor, for example energy tax and your supplier's markup, when your costs include them but the price sensor does not. 0 = none.",
+          "export_surcharge": "Added to the average of the export price sensor (can be negative, for example a feed-in fee). 0 = none."
+        }
+      },
+      "gas": {
+        "title": "Gas",
+        "description": "Gas price graph.",
+        "data": {
+          "show_gas": "Show gas price",
+          "gas_views": "Show the gas price graph on tabs",
+          "gas_cheapest_hours": "Highlight the cheapest hours per day",
+          "gas_expensive_hours": "Highlight the most expensive hours per day"
+        },
+        "data_description": {
+          "show_gas": "Price graph using the gas price sensor from your energy settings.",
+          "gas_views": "Tabs of the Energy dashboard where the gas price graph is shown.",
+          "gas_cheapest_hours": "Shades the N cheapest hours of each day in the gas price graph (0 = off). Gas prices are often the same all day, so this is off by default.",
+          "gas_expensive_hours": "Shades the N most expensive hours of each day orange in the gas price graph (0 = off)."
+        }
+      },
+      "water": {
+        "title": "Water",
+        "description": "Water costs card.",
+        "data": {
+          "show_water": "Show water costs"
+        },
+        "data_description": {
+          "show_water": "Card on the Water tab with consumption, price and costs compared with the previous period. The price comes from the water source in your energy settings."
+        }
+      },
+      "forecast": {
+        "title": "Forecast (upcoming prices)",
+        "description": "Upcoming prices are drawn as a dashed line; open tomorrow in the date picker to see tomorrow. They are read from the attributes of a sensor (for example Nord Pool, ENTSO-e, Zonneplan or Frank Energie) or, for Nord Pool, Tibber, EnergyZero and easyEnergy in Home Assistant, from the action of the integration.",
+        "data": {
+          "forecast_auto": "Use the price sensor itself",
+          "forecast_import_entity": "Forecast for import price",
+          "forecast_export_entity": "Forecast for export price",
+          "forecast_gas_entity": "Forecast for gas price",
+          "forecast_attribute": "Attribute with the upcoming prices",
+          "forecast_value_key": "Field with the price"
+        },
+        "data_description": {
+          "forecast_auto": "When no forecast sensor is chosen below, look for upcoming prices on the price sensor itself (attributes or integration action).",
+          "forecast_import_entity": "Leave empty to use the price sensor itself (see above) or for no forecast line.",
+          "forecast_export_entity": "Leave empty to use the price sensor itself (see above) or for no forecast line.",
+          "forecast_gas_entity": "Leave empty to use the price sensor itself (see above) or for no forecast line.",
+          "forecast_attribute": "Only read this attribute, for example raw_tomorrow or prices. Leave empty to search all attributes.",
+          "forecast_value_key": "Name of the field with the price in each item, for example value or price_incl_vat. Leave empty to detect it."
+        }
+      },
+      "advanced": {
+        "title": "Advanced",
+        "description": "Overrides for sensors, title and names.",
+        "data": {
+          "title": "Card title",
+          "import_entity": "Import price sensor (override)",
+          "export_entity": "Export price sensor (override)",
+          "gas_entity": "Gas price sensor (override)",
+          "import_name": "Name of import line",
+          "export_name": "Name of export line"
+        },
+        "data_description": {
+          "title": "Leave empty for the default title.",
+          "import_entity": "Leave empty to use the sensor from your energy settings.",
+          "export_entity": "Leave empty to use the sensor from your energy settings.",
+          "gas_entity": "Leave empty to use the sensor from your energy settings.",
+          "import_name": "Leave empty for the default.",
+          "export_name": "Leave empty for the default."
+        }
+      },
+      "check": {
+        "title": "Check",
+        "description": "What the integration found on this system.\n\n- Import price sensor: {import_sensor}\n- Export price sensor: {export_sensor}\n- Gas price sensor: {gas_sensor}\n- Cheapest and most expensive hours from: {hours}\n- Upcoming prices from an action: {forecast}\n- Energy dashboard: {frontend}\n\n✓ works, ✗ needs attention, — not in use or not known yet. The Energy dashboard line is filled in once the dashboard has been opened."
       }
     },
     "error": {

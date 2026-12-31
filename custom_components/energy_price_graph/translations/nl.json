@@ -15,148 +15,161 @@
       "init": {
         "title": "Opties Energy Price Graph",
         "description": "Wijzigingen worden toegepast zodra je het Energie-dashboard opnieuw opent.",
-        "sections": {
-          "graph": {
-            "name": "Prijsgrafiek",
-            "description": "Hoe de prijsgrafiek eruitziet en op welke tabbladen hij staat.",
-            "data": {
-              "period": "Resolutie",
-              "line_style": "Lijnstijl",
-              "views": "Prijsgrafiek tonen op tabbladen",
-              "show_export": "Terugleverprijs tonen",
-              "minmax": "Min/max per periode tonen",
-              "show_compare": "Vergelijkingsperiode tonen"
-            },
-            "data_description": {
-              "period": "Automatisch (fijn) toont elke prijsstap (5-minutengegevens, dus kwartierprijzen wisselen precies om :00, :15, :30 en :45) voor periodes tot een week binnen de recorderhistorie, en uur- of daggemiddelden voor langere periodes. Automatisch gebruikt uurgemiddelden voor een dag. 5-minutengegevens worden bewaard zolang je recorder historie bewaart (purge_keep_days, standaard 10 dagen).",
-              "line_style": "Recht verbindt de punten direct. Trapsgewijs toont de exacte prijs per periode. Vloeiend tekent een afgeronde lijn.",
-              "views": "Tabbladen van het Energie-dashboard waarop de stroomprijsgrafiek verschijnt.",
-              "show_export": "Voegt een tweede lijn toe als de terugleverprijs een andere sensor is dan de inkoopprijs.",
-              "minmax": "Tekent ook de laagste en hoogste prijs binnen elke periode.",
-              "show_compare": "Als Gegevens vergelijken aan staat in de Energie-datumkiezer, tekent ook de prijzen van de vorige periode (of dezelfde periode vorig jaar) als vervaagde lijn over de gekozen periode."
-            }
-          },
-          "markers": {
-            "name": "Markeringen in de grafiek",
-            "description": "Extra lijnen en gemarkeerde gebieden in de prijsgrafiek.",
-            "data": {
-              "show_now_line": "Lijn op het huidige tijdstip tonen",
-              "show_average_line": "Gemiddelde prijs als lijn tonen",
-              "cheapest_hours": "Goedkoopste uren per dag markeren",
-              "expensive_hours": "Duurste uren per dag markeren",
-              "show_hours_card": "Kaart met goedkope en dure uren tonen",
-              "block_hours": "Goedkoopste blok aaneengesloten uren",
-              "highlight_negative": "Negatieve prijzen markeren"
-            },
-            "data_description": {
-              "show_now_line": "Verticale stippellijn op het huidige tijdstip als de gekozen periode nu bevat.",
-              "show_average_line": "Horizontale stippellijn op de gemiddelde inkoopprijs van de getoonde periode (inclusief komende prijzen).",
-              "cheapest_hours": "Kleurt de N goedkoopste uren van elke dag (0 = uit), bijvoorbeeld om de wasmachine of het laden te plannen. Alleen voor dagen waarvan (bijna) alle prijzen bekend zijn, dus met een voorspelling ook vandaag en morgen.",
-              "expensive_hours": "Kleurt de N duurste uren van elke dag oranje (0 = uit), bijvoorbeeld om groot verbruik te vermijden of een thuisbatterij te ontladen. Een uur is nooit tegelijk goedkoopste en duurste.",
-              "show_hours_card": "Kaart boven Gemiddelde prijs op het tabblad Elektriciteit met de goedkoopste en duurste uren van vandaag als balken. Alleen zichtbaar als minstens één van de twee schuifregelaars hierboven is ingesteld.",
-              "block_hours": "Zoekt de goedkoopste reeks van N uur achter elkaar (0 = uit), bijvoorbeeld voor de wasmachine of vaatwasser. Gebruikt door de sensor Start goedkoopste blok, met begin, einde en gemiddelde prijs.",
-              "highlight_negative": "Kleurt het gebied onder nul en tekent een nullijn als de prijs negatief is."
-            }
-          },
-          "current": {
-            "name": "Huidige prijs",
-            "description": "Blokjes met de huidige prijs rechtsboven in de grafiek.",
-            "data": {
-              "show_current": "Huidige prijs tonen",
-              "show_price_colors": "Huidige prijs kleuren",
-              "price_color_threshold": "Marge rond het gemiddelde"
-            },
-            "data_description": {
-              "show_current": "Kleine blokjes rechtsboven in de kaart met de huidige prijs.",
-              "show_price_colors": "Groen als de huidige prijs gunstig is ten opzichte van de gemiddelde prijs van vandaag (de hele dag als er een voorspelling is, anders de prijzen tot nu toe) (laag voor inkoop en gas, hoog voor teruglevering), oranje rond het gemiddelde, rood als hij ongunstig is.",
-              "price_color_threshold": "Hoeveel de prijs mag afwijken van het gemiddelde van vandaag en toch als gemiddeld (oranje) telt. Gemeten ten opzichte van de gemiddelde prijs of, als de prijzen dicht bij nul liggen, ten opzichte van de helft van de prijsspreiding van vandaag."
-            }
-          },
-          "average": {
-            "name": "Gemiddelde prijs",
-            "description": "Kaart onder Energieverdeling op het tabblad Elektriciteit.",
-            "data": {
-              "show_average": "Gemiddelde prijs tonen",
-              "show_savings": "Resultaat als bedrag tonen",
-              "show_timing": "Timing tonen",
-              "import_surcharge": "Opslag op marktprijs inkoop (per kWh)",
-              "export_surcharge": "Opslag op marktprijs teruglevering (per kWh)"
-            },
-            "data_description": {
-              "show_average": "Kaart onder Energieverdeling op het tabblad Elektriciteit met je gemiddelde inkoop- en terugleverprijs voor de gekozen periode, naast de gemiddelde marktprijs.",
-              "show_savings": "Toont hoeveel beter of slechter je het deed dan het marktgemiddelde, in je valuta, voor inkoop en teruglevering apart en in totaal.",
-              "show_timing": "Aandeel van je inkoop in het goedkoopste en duurste kwart van de uren van elke dag (voor periodes tot 35 dagen). Bij gelijkmatig verbruik zijn beide ongeveer 25 %.",
-              "import_surcharge": "Wordt opgeteld bij het gemiddelde van de inkoopprijssensor, bijvoorbeeld energiebelasting en de opslag van je leverancier, als je kosten die wel bevatten maar de prijssensor niet. 0 = geen.",
-              "export_surcharge": "Wordt opgeteld bij het gemiddelde van de terugleverprijssensor (mag negatief zijn, bijvoorbeeld terugleverkosten). 0 = geen."
-            }
-          },
-          "gas": {
-            "name": "Gas",
-            "description": "Gasprijsgrafiek.",
-            "data": {
-              "show_gas": "Gasprijs tonen",
-              "gas_views": "Gasprijsgrafiek tonen op tabbladen",
-              "gas_cheapest_hours": "Goedkoopste uren per dag markeren",
-              "gas_expensive_hours": "Duurste uren per dag markeren"
-            },
-            "data_description": {
-              "show_gas": "Prijsgrafiek met de gasprijssensor uit je energie-instellingen.",
-              "gas_views": "Tabbladen van het Energie-dashboard waarop de gasprijsgrafiek verschijnt.",
-              "gas_cheapest_hours": "Kleurt de N goedkoopste uren van elke dag in de gasprijsgrafiek (0 = uit). Gasprijzen zijn vaak de hele dag gelijk, daarom staat dit standaard uit.",
-              "gas_expensive_hours": "Kleurt de N duurste uren van elke dag oranje in de gasprijsgrafiek (0 = uit)."
-            }
-          },
-          "water": {
-            "name": "Water",
-            "description": "Waterkostenkaart.",
-            "data": {
-              "show_water": "Waterkosten tonen"
-            },
-            "data_description": {
-              "show_water": "Kaart op het tabblad Water met verbruik, prijs en kosten ten opzichte van de vorige periode. De prijs komt van de watermeter in je energie-instellingen."
-            }
-          },
-          "forecast": {
-            "name": "Voorspelling (komende prijzen)",
-            "description": "Komende prijzen worden als stippellijn getekend; kies morgen in de datumkiezer om morgen te zien. Ze worden gelezen uit de attributen van een sensor (bijvoorbeeld Nord Pool, ENTSO-e, Zonneplan of Frank Energie) of, voor Nord Pool, Tibber, EnergyZero en easyEnergy in Home Assistant, via de actie van de integratie.",
-            "data": {
-              "forecast_auto": "Prijssensor zelf gebruiken",
-              "forecast_import_entity": "Voorspelling inkoopprijs",
-              "forecast_export_entity": "Voorspelling terugleverprijs",
-              "forecast_gas_entity": "Voorspelling gasprijs",
-              "forecast_attribute": "Attribuut met de komende prijzen",
-              "forecast_value_key": "Veld met de prijs"
-            },
-            "data_description": {
-              "forecast_auto": "Als hieronder geen voorspellingssensor is gekozen, wordt gezocht naar komende prijzen bij de prijssensor zelf (attributen of actie van de integratie).",
-              "forecast_import_entity": "Leeg laten om de prijssensor zelf te gebruiken (zie hierboven) of voor geen voorspellingslijn.",
-              "forecast_export_entity": "Leeg laten om de prijssensor zelf te gebruiken (zie hierboven) of voor geen voorspellingslijn.",
-              "forecast_gas_entity": "Leeg laten om de prijssensor zelf te gebruiken (zie hierboven) of voor geen voorspellingslijn.",
-              "forecast_attribute": "Alleen dit attribuut lezen, bijvoorbeeld raw_tomorrow of prices. Leeg laten om alle attributen te doorzoeken.",
-              "forecast_value_key": "Naam van het veld met de prijs in elk item, bijvoorbeeld value of price_incl_vat. Leeg laten om het automatisch te herkennen."
-            }
-          },
-          "advanced": {
-            "name": "Geavanceerd",
-            "description": "Andere sensoren, titel en namen.",
-            "data": {
-              "title": "Kaarttitel",
-              "import_entity": "Inkoopprijs-sensor (overschrijven)",
-              "export_entity": "Terugleverprijs-sensor (overschrijven)",
-              "gas_entity": "Gasprijs-sensor (overschrijven)",
-              "import_name": "Naam inkooplijn",
-              "export_name": "Naam terugleverlijn"
-            },
-            "data_description": {
-              "title": "Leeg laten voor de standaardtitel.",
-              "import_entity": "Leeg laten om de sensor uit je energie-instellingen te gebruiken.",
-              "export_entity": "Leeg laten om de sensor uit je energie-instellingen te gebruiken.",
-              "gas_entity": "Leeg laten om de sensor uit je energie-instellingen te gebruiken.",
-              "import_name": "Leeg laten voor de standaardnaam.",
-              "export_name": "Leeg laten voor de standaardnaam."
-            }
-          }
+        "menu_options": {
+          "graph": "Prijsgrafiek",
+          "markers": "Markeringen in de grafiek",
+          "current": "Huidige prijs",
+          "average": "Gemiddelde prijs",
+          "gas": "Gas",
+          "water": "Water",
+          "forecast": "Voorspelling (komende prijzen)",
+          "advanced": "Geavanceerd",
+          "check": "Controleer wat er gevonden is"
         }
+      },
+      "graph": {
+        "title": "Prijsgrafiek",
+        "description": "Hoe de prijsgrafiek eruitziet en op welke tabbladen hij staat.",
+        "data": {
+          "period": "Resolutie",
+          "line_style": "Lijnstijl",
+          "views": "Prijsgrafiek tonen op tabbladen",
+          "show_export": "Terugleverprijs tonen",
+          "minmax": "Min/max per periode tonen",
+          "show_compare": "Vergelijkingsperiode tonen"
+        },
+        "data_description": {
+          "period": "Automatisch (fijn) toont elke prijsstap (5-minutengegevens, dus kwartierprijzen wisselen precies om :00, :15, :30 en :45) voor periodes tot een week binnen de recorderhistorie, en uur- of daggemiddelden voor langere periodes. Automatisch gebruikt uurgemiddelden voor een dag. 5-minutengegevens worden bewaard zolang je recorder historie bewaart (purge_keep_days, standaard 10 dagen).",
+          "line_style": "Recht verbindt de punten direct. Trapsgewijs toont de exacte prijs per periode. Vloeiend tekent een afgeronde lijn.",
+          "views": "Tabbladen van het Energie-dashboard waarop de stroomprijsgrafiek verschijnt.",
+          "show_export": "Voegt een tweede lijn toe als de terugleverprijs een andere sensor is dan de inkoopprijs.",
+          "minmax": "Tekent ook de laagste en hoogste prijs binnen elke periode.",
+          "show_compare": "Als Gegevens vergelijken aan staat in de Energie-datumkiezer, tekent ook de prijzen van de vorige periode (of dezelfde periode vorig jaar) als vervaagde lijn over de gekozen periode."
+        }
+      },
+      "markers": {
+        "title": "Markeringen in de grafiek",
+        "description": "Extra lijnen en gemarkeerde gebieden in de prijsgrafiek.",
+        "data": {
+          "show_now_line": "Lijn op het huidige tijdstip tonen",
+          "show_average_line": "Gemiddelde prijs als lijn tonen",
+          "cheapest_hours": "Goedkoopste uren per dag markeren",
+          "expensive_hours": "Duurste uren per dag markeren",
+          "show_hours_card": "Kaart met goedkope en dure uren tonen",
+          "block_hours": "Goedkoopste en duurste blok aaneengesloten uren",
+          "highlight_negative": "Negatieve prijzen markeren"
+        },
+        "data_description": {
+          "show_now_line": "Verticale stippellijn op het huidige tijdstip als de gekozen periode nu bevat.",
+          "show_average_line": "Horizontale stippellijn op de gemiddelde inkoopprijs van de getoonde periode (inclusief komende prijzen).",
+          "cheapest_hours": "Kleurt de N goedkoopste uren van elke dag (0 = uit), bijvoorbeeld om de wasmachine of het laden te plannen. Alleen voor dagen waarvan (bijna) alle prijzen bekend zijn, dus met een voorspelling ook vandaag en morgen.",
+          "expensive_hours": "Kleurt de N duurste uren van elke dag oranje (0 = uit), bijvoorbeeld om groot verbruik te vermijden of een thuisbatterij te ontladen. Een uur is nooit tegelijk goedkoopste en duurste.",
+          "show_hours_card": "Kaart boven Gemiddelde prijs op het tabblad Elektriciteit met de prijzen van vandaag als strook van 24 uur, met de goedkoopste en duurste uren en blokken gemarkeerd. Alleen zichtbaar als minstens één van de drie schuifregelaars hierboven is ingesteld.",
+          "block_hours": "Zoekt de goedkoopste en de duurste reeks van N uur achter elkaar (0 = uit), bijvoorbeeld voor de wasmachine of vaatwasser. Beide staan in de grafiek en op de urenkaart. De sensor Start goedkoopste blok geeft begin, einde en gemiddelde prijs van het goedkoopste blok.",
+          "highlight_negative": "Kleurt het gebied onder nul en tekent een nullijn als de prijs negatief is."
+        }
+      },
+      "current": {
+        "title": "Huidige prijs",
+        "description": "Blokjes met de huidige prijs rechtsboven in de grafiek.",
+        "data": {
+          "show_current": "Huidige prijs tonen",
+          "show_price_colors": "Huidige prijs kleuren",
+          "price_color_threshold": "Marge rond het gemiddelde"
+        },
+        "data_description": {
+          "show_current": "Kleine blokjes rechtsboven in de kaart met de huidige prijs.",
+          "show_price_colors": "Groen als de huidige prijs gunstig is ten opzichte van de gemiddelde prijs van vandaag (de hele dag als er een voorspelling is, anders de prijzen tot nu toe) (laag voor inkoop en gas, hoog voor teruglevering), oranje rond het gemiddelde, rood als hij ongunstig is.",
+          "price_color_threshold": "Hoeveel de prijs mag afwijken van het gemiddelde van vandaag en toch als gemiddeld (oranje) telt. Gemeten ten opzichte van de gemiddelde prijs of, als de prijzen dicht bij nul liggen, ten opzichte van de helft van de prijsspreiding van vandaag."
+        }
+      },
+      "average": {
+        "title": "Gemiddelde prijs",
+        "description": "Kaart onder Energieverdeling op het tabblad Elektriciteit.",
+        "data": {
+          "show_average": "Gemiddelde prijs tonen",
+          "show_savings": "Resultaat als bedrag tonen",
+          "show_timing": "Timing tonen",
+          "import_surcharge": "Opslag op marktprijs inkoop (per kWh)",
+          "export_surcharge": "Opslag op marktprijs teruglevering (per kWh)"
+        },
+        "data_description": {
+          "show_average": "Kaart onder Energieverdeling op het tabblad Elektriciteit met je gemiddelde inkoop- en terugleverprijs voor de gekozen periode, naast de gemiddelde marktprijs.",
+          "show_savings": "Toont hoeveel beter of slechter je het deed dan het marktgemiddelde, in je valuta, voor inkoop en teruglevering apart en in totaal.",
+          "show_timing": "Aandeel van je inkoop in het goedkoopste en duurste kwart van de uren van elke dag (voor periodes tot 35 dagen). Bij gelijkmatig verbruik zijn beide ongeveer 25 %.",
+          "import_surcharge": "Wordt opgeteld bij het gemiddelde van de inkoopprijssensor, bijvoorbeeld energiebelasting en de opslag van je leverancier, als je kosten die wel bevatten maar de prijssensor niet. 0 = geen.",
+          "export_surcharge": "Wordt opgeteld bij het gemiddelde van de terugleverprijssensor (mag negatief zijn, bijvoorbeeld terugleverkosten). 0 = geen."
+        }
+      },
+      "gas": {
+        "title": "Gas",
+        "description": "Gasprijsgrafiek.",
+        "data": {
+          "show_gas": "Gasprijs tonen",
+          "gas_views": "Gasprijsgrafiek tonen op tabbladen",
+          "gas_cheapest_hours": "Goedkoopste uren per dag markeren",
+          "gas_expensive_hours": "Duurste uren per dag markeren"
+        },
+        "data_description": {
+          "show_gas": "Prijsgrafiek met de gasprijssensor uit je energie-instellingen.",
+          "gas_views": "Tabbladen van het Energie-dashboard waarop de gasprijsgrafiek verschijnt.",
+          "gas_cheapest_hours": "Kleurt de N goedkoopste uren van elke dag in de gasprijsgrafiek (0 = uit). Gasprijzen zijn vaak de hele dag gelijk, daarom staat dit standaard uit.",
+          "gas_expensive_hours": "Kleurt de N duurste uren van elke dag oranje in de gasprijsgrafiek (0 = uit)."
+        }
+      },
+      "water": {
+        "title": "Water",
+        "description": "Waterkostenkaart.",
+        "data": {
+          "show_water": "Waterkosten tonen"
+        },
+        "data_description": {
+          "show_water": "Kaart op het tabblad Water met verbruik, prijs en kosten ten opzichte van de vorige periode. De prijs komt van de watermeter in je energie-instellingen."
+        }
+      },
+      "forecast": {
+        "title": "Voorspelling (komende prijzen)",
+        "description": "Komende prijzen worden als stippellijn getekend; kies morgen in de datumkiezer om morgen te zien. Ze worden gelezen uit de attributen van een sensor (bijvoorbeeld Nord Pool, ENTSO-e, Zonneplan of Frank Energie) of, voor Nord Pool, Tibber, EnergyZero en easyEnergy in Home Assistant, via de actie van de integratie.",
+        "data": {
+          "forecast_auto": "Prijssensor zelf gebruiken",
+          "forecast_import_entity": "Voorspelling inkoopprijs",
+          "forecast_export_entity": "Voorspelling terugleverprijs",
+          "forecast_gas_entity": "Voorspelling gasprijs",
+          "forecast_attribute": "Attribuut met de komende prijzen",
+          "forecast_value_key": "Veld met de prijs"
+        },
+        "data_description": {
+          "forecast_auto": "Als hieronder geen voorspellingssensor is gekozen, wordt gezocht naar komende prijzen bij de prijssensor zelf (attributen of actie van de integratie).",
+          "forecast_import_entity": "Leeg laten om de prijssensor zelf te gebruiken (zie hierboven) of voor geen voorspellingslijn.",
+          "forecast_export_entity": "Leeg laten om de prijssensor zelf te gebruiken (zie hierboven) of voor geen voorspellingslijn.",
+          "forecast_gas_entity": "Leeg laten om de prijssensor zelf te gebruiken (zie hierboven) of voor geen voorspellingslijn.",
+          "forecast_attribute": "Alleen dit attribuut lezen, bijvoorbeeld raw_tomorrow of prices. Leeg laten om alle attributen te doorzoeken.",
+          "forecast_value_key": "Naam van het veld met de prijs in elk item, bijvoorbeeld value of price_incl_vat. Leeg laten om het automatisch te herkennen."
+        }
+      },
+      "advanced": {
+        "title": "Geavanceerd",
+        "description": "Andere sensoren, titel en namen.",
+        "data": {
+          "title": "Kaarttitel",
+          "import_entity": "Inkoopprijs-sensor (overschrijven)",
+          "export_entity": "Terugleverprijs-sensor (overschrijven)",
+          "gas_entity": "Gasprijs-sensor (overschrijven)",
+          "import_name": "Naam inkooplijn",
+          "export_name": "Naam terugleverlijn"
+        },
+        "data_description": {
+          "title": "Leeg laten voor de standaardtitel.",
+          "import_entity": "Leeg laten om de sensor uit je energie-instellingen te gebruiken.",
+          "export_entity": "Leeg laten om de sensor uit je energie-instellingen te gebruiken.",
+          "gas_entity": "Leeg laten om de sensor uit je energie-instellingen te gebruiken.",
+          "import_name": "Leeg laten voor de standaardnaam.",
+          "export_name": "Leeg laten voor de standaardnaam."
+        }
+      },
+      "check": {
+        "title": "Controle",
+        "description": "Wat de integratie op dit systeem gevonden heeft.\n\n- Prijssensor inkoop: {import_sensor}\n- Prijssensor teruglevering: {export_sensor}\n- Prijssensor gas: {gas_sensor}\n- Goedkoopste en duurste uren uit: {hours}\n- Komende prijzen via een actie: {forecast}\n- Energie-dashboard: {frontend}\n\n✓ werkt, ✗ vraagt aandacht, — niet in gebruik of nog niet bekend. De regel Energie-dashboard wordt gevuld zodra het dashboard is geopend."
       }
     },
     "error": {

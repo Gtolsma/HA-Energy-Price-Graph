@@ -8,7 +8,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 
-from custom_components.energy_price_graph.config_flow import nest
 from custom_components.energy_price_graph.const import DEFAULT_OPTIONS, SECTIONS
 
 DOMAIN = "energy_price_graph"
@@ -103,9 +102,38 @@ async def test_setup_registers_module(
     assert await _ws_options(hass_ws_client) is None
 
 
-def _form(**options) -> dict:
-    """Options form input: the defaults with some options changed."""
-    return nest({**DEFAULT_OPTIONS, **options})
+CHANGED = dict(
+    period="5minute",
+    line_style="stepped",
+    views=["electricity"],
+    show_export=False,
+    minmax=True,
+    show_compare=False,
+    show_now_line=False,
+    show_average_line=True,
+    cheapest_hours=3,
+    expensive_hours=2,
+    block_hours=4,
+    highlight_negative=False,
+    show_current=False,
+    show_price_colors=False,
+    price_color_threshold=15,
+    show_average=False,
+    show_savings=False,
+    show_timing=False,
+    import_surcharge=0.12,
+    export_surcharge=-0.02,
+    show_gas=False,
+    gas_views=[],
+    show_water=False,
+    gas_cheapest_hours=2,
+    gas_expensive_hours=1,
+    forecast_auto=False,
+    forecast_import_entity="sensor.nordpool",
+    forecast_attribute="raw_tomorrow",
+    title="Prijs",
+    import_entity="sensor.price",
+)
 
 
 async def test_options_flow_updates_options(
@@ -114,60 +142,20 @@ async def test_options_flow_updates_options(
     entry = await _setup(hass)
     url = _our_urls(hass)[0]
 
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] is FlowResultType.FORM
-
-    # No tabs selected -> error.
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], _form(views=[])
-    )
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "no_views"}
-
-    # Gas price on, but on no tab -> error.
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], _form(gas_views=[])
-    )
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "no_gas_views"}
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        _form(
-            period="5minute",
-            line_style="stepped",
-            views=["electricity"],
-            show_export=False,
-            minmax=True,
-            show_compare=False,
-            show_now_line=False,
-            show_average_line=True,
-            cheapest_hours=3,
-            expensive_hours=2,
-            block_hours=4,
-            highlight_negative=False,
-            show_current=False,
-            show_price_colors=False,
-            price_color_threshold=15,
-            show_average=False,
-            show_savings=False,
-            show_timing=False,
-            import_surcharge=0.12,
-            export_surcharge=-0.02,
-            show_gas=False,
-            gas_views=[],
-            show_water=False,
-            gas_cheapest_hours=2,
-            gas_expensive_hours=1,
-            forecast_auto=False,
-            forecast_import_entity="sensor.nordpool",
-            forecast_attribute="raw_tomorrow",
-            title="Prijs",
-            import_entity="sensor.price",
-        ),
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    await hass.async_block_till_done()
+    # Each step of the menu saves its own options.
+    merged = {**DEFAULT_OPTIONS, **CHANGED}
+    for step, keys in SECTIONS.items():
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        assert result["type"] is FlowResultType.MENU
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": step}
+        )
+        assert result["type"] is FlowResultType.FORM
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {k: merged[k] for k in keys if k in merged}
+        )
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
 
     # The module URL stays the same, so no browser refresh is needed ...
     assert _our_urls(hass) == [url]
@@ -199,7 +187,6 @@ async def test_options_flow_updates_options(
     assert options["gas_expensive_hours"] == 1
     assert options["forecast_auto"] is False
     assert options["forecast_attribute"] == "raw_tomorrow"
-    # Form sections are flattened when stored.
     assert options["forecast_import_entity"] == "sensor.nordpool"
     for name in SECTIONS:
         assert name not in options

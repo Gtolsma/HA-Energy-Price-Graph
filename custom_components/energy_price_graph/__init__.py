@@ -51,6 +51,9 @@ class RuntimeData:
 
     loader_url: str
     hours: HoursCoordinator
+    # Whether the energy settings have export; without a grid source (yet)
+    # this is True, so nothing is left out.
+    has_export: bool = True
 
 
 type EnergyPriceGraphConfigEntry = ConfigEntry[RuntimeData]
@@ -230,6 +233,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+async def _async_has_export(hass: HomeAssistant, options: dict[str, Any]) -> bool:
+    """Whether there is export; True while that is not known (no grid source)."""
+    setup = await async_energy_setup(hass, options)
+    if setup is None or not setup.has_grid:
+        return True
+    return bool(setup.exports or setup.export_price)
+
+
 async def _async_listen_energy(hass: HomeAssistant) -> None:
     """Re-check the price sensor when the energy settings change.
 
@@ -245,6 +256,14 @@ async def _async_listen_energy(hass: HomeAssistant) -> None:
 
     async def _updated() -> None:
         await async_check_price_sensor(hass)
+        # The export sensors only exist with export: set up again when export
+        # was added to or removed from the energy settings.
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if entry.state is not ConfigEntryState.LOADED:
+                continue
+            options = {**DEFAULT_OPTIONS, **entry.options}
+            if await _async_has_export(hass, options) != entry.runtime_data.has_export:
+                hass.config_entries.async_schedule_reload(entry.entry_id)
 
     manager.async_listen_updates(_updated)
     hass.data[_ENERGY_LISTENER] = True
@@ -273,7 +292,11 @@ async def async_setup_entry(
     entry.async_on_unload(async_track_time_change(hass, _new_hour, minute=0, second=0))
 
     add_extra_js_url(hass, LOADER_URL)
-    entry.runtime_data = RuntimeData(loader_url=LOADER_URL, hours=hours)
+    entry.runtime_data = RuntimeData(
+        loader_url=LOADER_URL,
+        hours=hours,
+        has_export=await _async_has_export(hass, {**DEFAULT_OPTIONS, **entry.options}),
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await _async_listen_energy(hass)
     await async_check_price_sensor(hass, {**DEFAULT_OPTIONS, **entry.options})

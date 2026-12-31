@@ -16,16 +16,16 @@ Show your **dynamic electricity and gas prices** directly in the **built-in Ener
 - 📊 **Import and export price** as two lines in one graph, in the grid import / export colours of the Energy dashboard
 - 🔮 **Upcoming prices as a dashed line**: from the price sensor itself, a forecast sensor you choose, or the action of Nord Pool, Tibber, EnergyZero and easyEnergy
 - 🚦 **Current price chips** in the card header, coloured green / orange / red compared to today's average
-- 📍 **Markers in the graph**: the current time, the average price, the cheapest and the most expensive hours of the day and negative prices
-- ⏰ **Cheap and expensive hours**: a card with today's cheapest and most expensive hours, plus sensors to use in automations
-- 💶 **Average price card**: what you actually paid / received per kWh next to the market average, the result as an amount and your timing
+- 📍 **Markers in the graph**: the current time, the average price, the cheapest and the most expensive hours of the day, the cheapest and the most expensive block of consecutive hours and negative prices
+- ⏰ **Cheap and expensive hours**: a card with today's prices as a strip of 24 hours with the cheapest and most expensive hours and blocks, plus sensors to use in automations
+- 💶 **Average price card**: what you actually paid / received per kWh next to the market average, in one sentence and in figures, the result as an amount and your timing
 - 🔥 **Gas price graph** on the Gas tab and, optionally, the Summary tab
 - 💧 **Water costs card** on the Water tab: consumption, price and costs compared with the previous period
 - 🧮 **Sensors** with your average prices and the result compared with the market, for today and this month
 - 🧩 **All cards also on your own dashboards**, from the *Add card* dialog
 - 📅 Follows the Energy dashboard **date picker** (today, yesterday, last week, …), including **Compare data**: the prices of the previous period or last year as a faded line
 - 🔌 Uses the price sensors you already configured in the **Energy settings** — no extra setup needed
-- ⚙️ Configurable from the UI: resolution, line style, tabs, markers, min/max, title, sensor overrides
+- ⚙️ Configurable from the UI: resolution, line style, tabs, markers, min/max, title, sensor overrides, with a check of what the integration found
 - 🛠️ A repair message when a Home Assistant update breaks the graph or no price sensor is set, and diagnostics for bug reports
 - 🌍 Translated into English, Dutch, German, Swedish, Danish and Norwegian
 
@@ -55,13 +55,13 @@ On the Gas tab the gas price gets its own graph below the gas consumption graph.
 
 ### ⏰ Cheap and expensive hours
 
-On the Electricity tab, above *Average price*, a card shows the cheapest and most expensive hours of the day as bars, with a line at the current time. The average price of each run of hours is shown next to its time range. **Hover over a coloured block** (or tap it) to see the price of that hour. As soon as tomorrow's prices are known, tomorrow's hours are listed below. The card follows the **date picker**: select yesterday or an earlier day and it shows that day's hours, calculated from the recorded prices. The card appears when *Highlight the cheapest / most expensive hours per day* is set in the options; the same hours are available as [sensors](#-sensors) for automations.
+On the Electricity tab, above *Average price*, a card shows the prices of the day as a strip of 24 hours: the cheapest hours green, the most expensive hours orange, hours that have passed faded and a line at the current time. Below the strip are the cheapest and the most expensive block of consecutive hours. The average price of each run of hours is listed next to its time range. **Hover over an hour** (or tap it) to see its price. As soon as tomorrow's prices are known, tomorrow's hours are listed below. The card follows the **date picker**: select yesterday or an earlier day and it shows that day's hours, calculated from the recorded prices. The card appears when *Highlight the cheapest / most expensive hours per day* or the block of consecutive hours is set in the options; the same hours are available as [sensors](#-sensors) for automations.
 
 <img src="https://raw.githubusercontent.com/Gtolsma/HA-Energy-Price-Graph/main/docs/images/hours-card.png" alt="Card with today's cheapest hours (12:00 – 15:00) as a green bar and the most expensive hours (18:00 – 21:00) as an orange bar, a line at the current time, a tooltip with the price of the hovered hour and tomorrow's hours below" width="452">
 
 ### 💧 Water costs
 
-On the Water tab, below the water consumption graph, a card shows the **consumption, price and costs** of the selected period next to the period before it, with the change as a percentage and an amount. Below that are the costs **per day** and, for the current month, what the month is **expected to cost** at the pace so far. A month that is not over yet is compared with the same days of the previous month, so the figures are fair. The card follows the **date picker**.
+On the Water tab, below the water consumption graph, a card shows the **consumption, price and costs** of the selected period next to the period before it, with the change as a percentage and an amount, a sentence that sums it up and bars for both periods. Below that are the costs **per day** and, for the current month, what the month is **expected to cost** at the pace so far. A month that is not over yet is compared with the same days of the previous month, so the figures are fair. The card follows the **date picker**.
 
 The costs come from the water source in your Energy settings. A fixed price per m³ (or ft³) or a price sensor set there is used; without a price the card says so and only the consumption is shown.
 
@@ -69,7 +69,7 @@ The costs come from the water source in your Energy settings. A fixed price per 
 
 ### 💶 Average price
 
-On the Electricity tab, below *Energy distribution*, a card compares what you actually paid for import and received for export per kWh with the average market price for the selected period. It also shows the **result** compared with the market as an amount and your **timing**: the share of your import in the cheapest and the most expensive hours.
+On the Electricity tab, below *Energy distribution*, a card compares what you actually paid for import and received for export per kWh with the average market price for the selected period. It opens with one sentence that says how you did, and also shows the **result** compared with the market as an amount and your **timing**: the share of your import in the cheapest and the most expensive hours, as a bar. The **i** button in the corner explains each figure.
 
 <img src="https://raw.githubusercontent.com/Gtolsma/HA-Energy-Price-Graph/main/docs/images/average-price.png" alt="Average price card: your average import and export price next to the market average, the result versus the market and your timing" width="452">
 
@@ -115,7 +115,7 @@ With solar panels the export result is usually negative, as in this example: you
 
 ## ⚙️ Options
 
-Go to **Settings → Devices & services → Energy Price Graph → Configure**. The options are grouped in *Price graph*, *Markers in the graph*, *Current price*, *Average price*, *Gas*, *Water*, *Forecast* and *Advanced*.
+Go to **Settings → Devices & services → Energy Price Graph → Configure**. The options open as a menu with a page per subject: *Price graph*, *Markers in the graph*, *Current price*, *Average price*, *Gas*, *Water*, *Forecast* and *Advanced*. The last entry, *Check what was found*, shows which price sensors the integration found in your Energy settings, whether the cheapest hours and the upcoming prices are known and whether the graph is active in your browser. Start there when something is missing.
 
 <img src="https://raw.githubusercontent.com/Gtolsma/HA-Energy-Price-Graph/main/docs/images/options.png" alt="Options dialog of Energy Price Graph with the section Markers in the graph opened: lines for the current time and the average price, sliders for the cheapest and most expensive hours, and negative prices" width="560">
 
@@ -138,8 +138,8 @@ Go to **Settings → Devices & services → Energy Price Graph → Configure**. 
 | Show the average price as a line | Off | Horizontal dotted line at the average import price of the period shown, including upcoming prices. |
 | Highlight the cheapest hours per day | 0 (off) | Shades the N cheapest hours of each day green, for example to plan the washing machine or charging. Only days of which at least 20 hours of prices are known are marked, so with a forecast also today and tomorrow. Only at a resolution of an hour or finer. |
 | Highlight the most expensive hours per day | 0 (off) | Shades the N most expensive hours of each day orange, for example to avoid using much power or to discharge a home battery. Same rules as the cheapest hours; an hour is never marked as both. |
-| Cheapest block of consecutive hours | 0 (off) | Looks for the cheapest run of N hours in a row, for example for a washing machine or dishwasher. Used by the *Cheapest block start* [sensor](#-sensors). |
-| Show the cheap and expensive hours card | On | Card above *Average price* on the Electricity tab with today's cheapest and most expensive hours as bars. Only shown when at least one of the two options above is set. |
+| Cheapest and most expensive block of consecutive hours | 0 (off) | Looks for the cheapest and the most expensive run of N hours in a row, for example for a washing machine or dishwasher. Both are drawn in the graph as a thick line along the top with their name, and listed on the hours card. The cheapest one is also the *Cheapest block start* [sensor](#-sensors). |
+| Show the cheap and expensive hours card | On | Card above *Average price* on the Electricity tab with today's prices as a strip of 24 hours and the cheapest and most expensive hours and blocks. Only shown when at least one of the three options above is set. |
 | Highlight negative prices | On | Shades the area below zero and draws a zero line when the price is negative. |
 
 ### 🚦 Current price
@@ -213,11 +213,11 @@ Updated every 15 minutes from the same statistics as the average price card:
 | Average market export price today / this month | Average of the export price sensor, plus the surcharge |
 | Result vs market today / this month | How much better (+) or worse (−) you did than the market average, in your currency |
 
-The export sensors are unavailable without export in your Energy settings. Their history is kept in the long-term statistics.
+The export sensors are only created with export in your Energy settings. Their history is kept in the long-term statistics.
 
 ### Cheap and expensive hours
 
-The same hours as the green and orange bands in the graph. They need the upcoming prices of the day (see [Forecast](#-forecast-upcoming-prices)); hours that have already passed are taken from the recorded prices when your price sensor only lists the upcoming ones. They are unavailable while *Highlight the cheapest / most expensive hours per day* is 0.
+The same hours as the green and orange bands in the graph. They need the upcoming prices of the day (see [Forecast](#-forecast-upcoming-prices)); hours that have already passed are taken from the recorded prices when your price sensor only lists the upcoming ones. The sensors of the cheapest hours only exist while *Highlight the cheapest hours per day* is above 0, and likewise for the most expensive hours and the block.
 
 | Sensor | Description |
 |---|---|
@@ -225,7 +225,7 @@ The same hours as the green and orange bands in the graph. They need the upcomin
 | Most expensive hours now | **On** during the most expensive hours of the day, with the same attributes |
 | Next cheapest hours | When the next run of cheapest hours starts; *unknown* until tomorrow's prices are known |
 | Next most expensive hours | When the next run of most expensive hours starts |
-| Cheapest block start | Start of the cheapest run of N hours in a row that is still to come (N is *Cheapest block of consecutive hours* in the options). Attributes: `end`, `hours` and `average_price`. Unavailable while that option is 0 |
+| Cheapest block start | Start of the cheapest run of N hours in a row that is still to come (N is *Cheapest block of consecutive hours* in the options). Attributes: `end`, `hours` and `average_price` |
 
 For example, to switch on the boiler during the cheapest hours:
 
@@ -244,14 +244,14 @@ automation:
 
 ## 🧩 Cards on your own dashboards
 
-Everything on the Energy dashboard is also available as a card for your own dashboards. Pick them in **Add card** (search for *Energy Price Graph*) or add them in YAML. They use the same options and price sensors as on the Energy dashboard.
+Everything on the Energy dashboard is also available as a card for your own dashboards. Pick them in **Add card** (search for *Energy Price Graph*) and set them in the visual editor, or add them in YAML. They use the same options and price sensors as on the Energy dashboard.
 
 | Card | YAML | Options |
 |---|---|---|
-| 📈 Price graph | `type: custom:energy-price-graph-card` | `kind: electricity` (default) or `gas`, `title` |
-| 💶 Average price | `type: custom:energy-price-average-card` | `title` |
-| ⏰ Cheap and expensive hours | `type: custom:energy-price-hours-card` | `title` |
-| 💧 Water costs | `type: custom:energy-price-water-card` | `title` |
+| 📈 Price graph | `type: custom:energy-price-graph-card` | `kind: electricity` (default) or `gas`, `title`, `collection_key` |
+| 💶 Average price | `type: custom:energy-price-average-card` | `title`, `collection_key` |
+| ⏰ Cheap and expensive hours | `type: custom:energy-price-hours-card` | `title`, `collection_key` |
+| 💧 Water costs | `type: custom:energy-price-water-card` | `title`, `collection_key` |
 
 The price graph, the average price card, the hours card and the water costs card show the period of the **Energy date picker** card, like the built-in energy cards. Add that card to the same dashboard:
 
@@ -283,6 +283,7 @@ The cards do not appear in the Energy dashboard's **Customize cards** dialog; us
 
 ## 🩺 Troubleshooting
 
+- **Settings → Devices & services → Energy Price Graph → Configure → Check what was found** shows at a glance which sensors were found and whether the graph is active.
 - **Settings → Repairs** shows a message when the graph could not be added (usually after a Home Assistant update) or when no price sensor is found. The first one disappears by itself once the graph works again.
 - **Settings → Devices & services → Energy Price Graph → ⋮ → Download diagnostics** gives a file with the options, the price sensors found in your Energy settings (names, units and attribute names, no history) and the last status of the frontend module. Please attach it to an [issue](https://github.com/Gtolsma/HA-Energy-Price-Graph/issues).
 - Open the browser console (F12) and look for lines starting with `[energy-price-graph]`:

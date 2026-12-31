@@ -49,7 +49,7 @@ CONF_FORECAST_GAS_ENTITY = "forecast_gas_entity"
 CONF_FORECAST_ATTRIBUTE = "forecast_attribute"
 CONF_FORECAST_VALUE_KEY = "forecast_value_key"
 
-# Form sections (the stored options stay flat).
+# Steps of the options menu, each with its options (stored flat).
 SECTION_GRAPH = "graph"
 SECTION_MARKERS = "markers"
 SECTION_CURRENT = "current"
@@ -58,6 +58,8 @@ SECTION_GAS = "gas"
 SECTION_WATER = "water"
 SECTION_FORECAST = "forecast"
 SECTION_ADVANCED = "advanced"
+# Step of the options menu that shows what the integration found.
+STEP_CHECK = "check"
 SECTIONS: dict[str, list[str]] = {
     SECTION_GRAPH: [
         CONF_PERIOD,

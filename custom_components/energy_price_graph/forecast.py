@@ -19,7 +19,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
@@ -119,10 +119,39 @@ async def _tibber(hass: HomeAssistant, entry: er.RegistryEntry) -> Points:
         },
     )
     homes = response.get("prices") or {}
-    for prices in homes.values():
-        if points := points_from(prices, "start_time", "price"):
-            return points
-    return []
+    return points_from(_tibber_home(hass, entry, homes), "start_time", "price")
+
+
+def _tibber_home(hass: HomeAssistant, entry: er.RegistryEntry, homes: Any) -> Any:
+    """The prices of the home a Tibber price sensor belongs to.
+
+    The action returns the prices of every home of the account, by the name of
+    the home. With more than one home the name of the device of the sensor (or
+    the name of the sensor) tells which one it is; without a match the first
+    home with prices is used.
+    """
+    if not isinstance(homes, dict):
+        return []
+    with_prices = {name: prices for name, prices in homes.items() if prices}
+    if len(with_prices) > 1:
+        device = (
+            dr.async_get(hass).async_get(entry.device_id) if entry.device_id else None
+        )
+        names = [
+            str(n).casefold()
+            for n in (
+                device.name_by_user if device else None,
+                device.name if device else None,
+                entry.name,
+                entry.original_name,
+            )
+            if n
+        ]
+        for home, prices in with_prices.items():
+            key = str(home).casefold()
+            if any(key == n or key in n for n in names):
+                return prices
+    return next(iter(with_prices.values()), [])
 
 
 def _dated(start: datetime, end: datetime) -> list[dict[str, str]]:
