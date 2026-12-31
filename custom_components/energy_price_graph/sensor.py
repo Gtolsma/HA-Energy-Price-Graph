@@ -24,7 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from .calc import Paid, market_price, mean, paid_average, result
 from .const import CONF_EXPORT_SURCHARGE, CONF_IMPORT_SURCHARGE, DEFAULT_OPTIONS, DOMAIN
-from .entity import device_info
+from .entity import device_info, remove_unused_entities
 from .hours import HoursCoordinator
 from .prefs import EnergySetup, async_energy_setup
 
@@ -146,16 +146,29 @@ async def async_setup_entry(
     """Set up the sensors."""
     coordinator = PriceStatsCoordinator(hass, entry)
     await coordinator.async_refresh()
-    async_add_entities(
+    hours = entry.runtime_data.hours
+    # Only what is in use: no export sensors without export, no hours sensors
+    # while the hours are switched off in the options.
+    keys = [
+        key
+        for key in KEYS
+        if entry.runtime_data.has_export or not key.startswith("export_")
+    ]
+    entities: list[SensorEntity] = [
         PriceStatSensor(coordinator, entry, key, period)
         for period in PERIODS
-        for key in KEYS
+        for key in keys
+    ]
+    if hours.cheapest_count:
+        entities.append(NextHoursSensor(hours, entry, "cheapest"))
+    if hours.expensive_count:
+        entities.append(NextHoursSensor(hours, entry, "expensive"))
+    if hours.block_count:
+        entities.append(CheapestBlockSensor(hours, entry))
+    remove_unused_entities(
+        hass, entry, "sensor", {e.unique_id for e in entities if e.unique_id}
     )
-    async_add_entities(
-        NextHoursSensor(entry.runtime_data.hours, entry, kind)
-        for kind in ("cheapest", "expensive")
-    )
-    async_add_entities([CheapestBlockSensor(entry.runtime_data.hours, entry)])
+    async_add_entities(entities)
 
 
 class PriceStatSensor(CoordinatorEntity[PriceStatsCoordinator], SensorEntity):
@@ -274,7 +287,7 @@ class CheapestBlockSensor(CoordinatorEntity[HoursCoordinator], SensorEntity):
         if not data or data.block_start is None or data.block_end is None:
             return None
         return {
-            "end": data.block_end.isoformat(),
+            "end": dt_util.as_local(data.block_end).isoformat(),
             "hours": data.block_count,
             "average_price": round(data.block_average, 5)
             if data.block_average is not None

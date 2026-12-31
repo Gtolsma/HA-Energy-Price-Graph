@@ -10,8 +10,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .entity import device_info
-from .hours import HoursCoordinator, periods
+from .entity import device_info, remove_unused_entities
+from .hours import HoursCoordinator, local_iso, periods
 
 if TYPE_CHECKING:
     from . import EnergyPriceGraphConfigEntry
@@ -26,7 +26,18 @@ async def async_setup_entry(
 ) -> None:
     """Set up the binary sensors."""
     coordinator = entry.runtime_data.hours
-    async_add_entities(HourBinarySensor(coordinator, entry, kind) for kind in KINDS)
+    counts = {
+        "cheapest": coordinator.cheapest_count,
+        "expensive": coordinator.expensive_count,
+    }
+    # Only the hours that are switched on in the options.
+    entities = [
+        HourBinarySensor(coordinator, entry, kind) for kind in KINDS if counts[kind]
+    ]
+    remove_unused_entities(
+        hass, entry, "binary_sensor", {e.unique_id for e in entities if e.unique_id}
+    )
+    async_add_entities(entities)
 
 
 class HourBinarySensor(CoordinatorEntity[HoursCoordinator], BinarySensorEntity):
@@ -71,10 +82,13 @@ class HourBinarySensor(CoordinatorEntity[HoursCoordinator], BinarySensorEntity):
             "hours_per_day": data.cheapest_count
             if self._kind == "cheapest"
             else data.expensive_count,
-            "today": [h.isoformat() for h in hours if h.date() == today],
-            "tomorrow": [h.isoformat() for h in hours if h.date() > today],
+            "today": [
+                local_iso(h) for h in hours if dt_util.as_local(h).date() == today
+            ],
+            "tomorrow": [
+                local_iso(h) for h in hours if dt_util.as_local(h).date() > today
+            ],
             "periods": [
-                {"start": s.isoformat(), "end": e.isoformat()}
-                for s, e in periods(hours)
+                {"start": local_iso(s), "end": local_iso(e)} for s, e in periods(hours)
             ],
         }

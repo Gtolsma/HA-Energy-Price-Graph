@@ -7,6 +7,7 @@ from homeassistant.components.recorder import Recorder
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.components.recorder.common import (
@@ -151,3 +152,28 @@ async def test_sensors_without_energy_settings(
     state = hass.states.get(f"{PREFIX}average_import_price_paid_today")
     assert state is not None
     assert state.state == "unavailable"
+
+
+async def test_export_sensors_only_with_export(
+    recorder_mock: Recorder, hass: HomeAssistant
+) -> None:
+    """Without export in the energy settings there are no export sensors."""
+    await save_grid(
+        hass, stat_energy_from="sensor.energy_in", entity_energy_price="sensor.price"
+    )
+    await _setup(hass)
+    registry = er.async_get(hass)
+    imported = PREFIX + "average_import_price_paid_today"
+    exported = PREFIX + "average_export_price_received_today"
+    assert registry.async_get(imported) is not None
+    assert registry.async_get(exported) is None
+
+    # Export is added to the energy settings: the entry is set up again.
+    await save_grid(
+        hass,
+        stat_energy_from="sensor.energy_in",
+        entity_energy_price="sensor.price",
+        stat_energy_to="sensor.energy_out",
+    )
+    await hass.async_block_till_done()
+    assert registry.async_get(exported) is not None

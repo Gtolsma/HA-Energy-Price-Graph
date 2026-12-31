@@ -156,13 +156,27 @@ def attribute_points(
     return sorted(points.items())
 
 
+def hour_start(ts: datetime) -> datetime:
+    """Start of the local hour of a moment, as a UTC time.
+
+    The hours are kept in UTC so that an hour later is always the next hour,
+    also on the days the clock changes: local wall-clock arithmetic skips or
+    repeats an hour there.
+    """
+    local = dt_util.as_local(ts)
+    return dt_util.as_utc(local.replace(minute=0, second=0, microsecond=0))
+
+
+def local_iso(ts: datetime) -> str:
+    """A moment as a local ISO string, for attributes and the websocket API."""
+    return dt_util.as_local(ts).isoformat()
+
+
 def hourly(points: Iterable[tuple[datetime, float]]) -> dict[datetime, float]:
-    """Average price per hour (start of the hour, local time)."""
+    """Average price per hour (start of the local hour, kept in UTC)."""
     sums: dict[datetime, list[float]] = {}
     for ts, value in points:
-        local = dt_util.as_local(ts)
-        hour = local.replace(minute=0, second=0, microsecond=0)
-        sums.setdefault(hour, []).append(value)
+        sums.setdefault(hour_start(ts), []).append(value)
     return {h: sum(v) / len(v) for h, v in sums.items()}
 
 
@@ -196,7 +210,7 @@ def extreme_hours(
     exclude = exclude or set()
     days: dict[Any, list[tuple[datetime, float]]] = {}
     for hour, price in prices.items():
-        days.setdefault(hour.date(), []).append((hour, price))
+        days.setdefault(dt_util.as_local(hour).date(), []).append((hour, price))
     for hours in days.values():
         if len(hours) < MIN_HOURS:
             continue
@@ -209,7 +223,8 @@ def extreme_hours(
 def periods(hours: Iterable[datetime]) -> list[tuple[datetime, datetime]]:
     """Runs of consecutive hours as (start, end)."""
     out: list[tuple[datetime, datetime]] = []
-    for hour in sorted(hours):
+    # In UTC, so that an hour later is the next hour when the clock changes.
+    for hour in sorted(dt_util.as_utc(h) if h.tzinfo else h for h in hours):
         if out and out[-1][1] == hour:
             out[-1] = (out[-1][0], hour + timedelta(hours=1))
         else:
@@ -222,30 +237,44 @@ def block_starts(hours: Iterable[datetime]) -> list[datetime]:
     return [start for start, _ in periods(hours)]
 
 
-def cheapest_block(
-    prices: dict[datetime, float], count: int, since: datetime
+def best_block(
+    prices: dict[datetime, float],
+    count: int,
+    since: datetime,
+    *,
+    expensive: bool = False,
 ) -> tuple[datetime, float] | None:
     """Start and average price of the cheapest run of `count` consecutive hours.
 
-    Only runs that end after `since` and lie completely in the known prices are
-    considered; the earliest one wins a tie.
+    With `expensive` the most expensive run. Only runs that end after `since`
+    and lie completely in the known prices are considered; the earliest one
+    wins a tie.
     """
     if count <= 0:
         return None
     step = timedelta(hours=1)
+    sign = -1.0 if expensive else 1.0
     best: tuple[float, datetime] | None = None
     for start in sorted(prices):
-        if start + count * step <= since:
+        start_utc = dt_util.as_utc(start) if start.tzinfo else start
+        if start_utc + count * step <= since:
             continue
-        run = [start + i * step for i in range(count)]
+        run = [start_utc + i * step for i in range(count)]
         if not all(hour in prices for hour in run):
             continue
-        total = sum(prices[hour] for hour in run)
+        total = sign * sum(prices[hour] for hour in run)
         if best is None or total < best[0] - 1e-12:
             best = (total, start)
     if best is None:
         return None
-    return best[1], best[0] / count
+    return best[1], sign * best[0] / count
+
+
+def cheapest_block(
+    prices: dict[datetime, float], count: int, since: datetime
+) -> tuple[datetime, float] | None:
+    """Start and average price of the cheapest run of `count` consecutive hours."""
+    return best_block(prices, count, since)
 
 
 @dataclass
@@ -261,6 +290,9 @@ class HoursData:
     block_count: int = 0
     block_start: datetime | None = None
     block_average: float | None = None
+    # The most expensive run of `block_count` consecutive hours (for the cards).
+    expensive_block_start: datetime | None = None
+    expensive_block_average: float | None = None
     # Why there are no hours: "no_source" (no price sensor to take the prices
     # from) or "no_prices" (the sensor gives no upcoming prices).
     reason: str | None = None
@@ -271,9 +303,7 @@ class HoursData:
 
     def is_on(self, kind: str, now: datetime | None = None) -> bool:
         """Whether the current hour is one of them."""
-        now = dt_util.as_local(now or dt_util.now())
-        hour = now.replace(minute=0, second=0, microsecond=0)
-        return hour in self.hours(kind)
+        return hour_start(now or dt_util.now()) in self.hours(kind)
 
     def next_start(self, kind: str, now: datetime | None = None) -> datetime | None:
         """Start of the next run of these hours that has not started yet."""
@@ -291,12 +321,17 @@ class HoursData:
         """For the websocket API (the hours card)."""
         return {
             "source": self.source,
-            "cheapest": [h.isoformat() for h in self.cheapest],
-            "expensive": [h.isoformat() for h in self.expensive],
+            "cheapest": [local_iso(h) for h in self.cheapest],
+            "expensive": [local_iso(h) for h in self.expensive],
             "cheapest_count": self.cheapest_count,
             "expensive_count": self.expensive_count,
             "block_count": self.block_count,
-            "block_start": self.block_start.isoformat() if self.block_start else None,
+            "block_start": local_iso(self.block_start) if self.block_start else None,
+            "block_average": self.block_average,
+            "expensive_block_start": local_iso(self.expensive_block_start)
+            if self.expensive_block_start
+            else None,
+            "expensive_block_average": self.expensive_block_average,
             "reason": self.reason,
         }
 
@@ -456,8 +491,11 @@ class HoursCoordinator(DataUpdateCoordinator[HoursData]):
             data.cheapest, data.expensive = calculate(
                 prices, data.cheapest_count, data.expensive_count
             )
-            if block := cheapest_block(prices, data.block_count, dt_util.now()):
+            now = dt_util.now()
+            if block := best_block(prices, data.block_count, now):
                 data.block_start, data.block_average = block
+            if block := best_block(prices, data.block_count, now, expensive=True):
+                data.expensive_block_start, data.expensive_block_average = block
         found = bool(data.cheapest or data.expensive or data.block_start)
         if found:
             data.reason = None

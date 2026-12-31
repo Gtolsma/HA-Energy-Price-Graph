@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -13,11 +14,13 @@ from custom_components.energy_price_graph.hours import (
     HoursCoordinator,
     HoursData,
     attribute_points,
+    best_block,
     calculate,
     cheapest_block,
     extreme_hours,
     forecast_scale,
     hourly,
+    local_iso,
     periods,
 )
 
@@ -233,8 +236,11 @@ async def test_hour_sensors_off_by_default(
         "binary_sensor.energy_price_graph_most_expensive_hours_now",
         "sensor.energy_price_graph_next_cheapest_hours",
         "sensor.energy_price_graph_next_most_expensive_hours",
+        "sensor.energy_price_graph_cheapest_block_start",
     ):
-        assert hass.states.get(entity_id).state == "unavailable"
+        # Switched off in the options: the entities are not created.
+        assert hass.states.get(entity_id) is None
+        assert er.async_get(hass).async_get(entity_id) is None
 
 
 async def test_hour_sensors_without_prices(
@@ -394,18 +400,74 @@ async def test_cheapest_block_sensor(
     data = entry.runtime_data.hours.data
     assert data.block_start is not None
     assert data.block_end == data.block_start + timedelta(hours=3)
-    assert data.as_dict()["block_start"] == data.block_start.isoformat()
+    assert data.as_dict()["block_start"] == local_iso(data.block_start)
     state = hass.states.get("sensor.energy_price_graph_cheapest_block_start")
     assert state.state == dt_util.as_utc(data.block_start).isoformat()
     assert state.attributes["hours"] == 3
-    assert state.attributes["end"] == data.block_end.isoformat()
+    assert state.attributes["end"] == local_iso(data.block_end)
     assert state.attributes["average_price"] is not None
 
-    # Switched off: no block, sensor unavailable.
+    # Switched off: the sensor is removed instead of left behind unavailable.
     hass.config_entries.async_update_entry(
         entry, options={**entry.options, "cheapest_hours": 3, "block_hours": 0}
     )
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    state = hass.states.get("sensor.energy_price_graph_cheapest_block_start")
-    assert state.state == "unavailable"
+    entity_id = "sensor.energy_price_graph_cheapest_block_start"
+    assert hass.states.get(entity_id) is None
+    assert er.async_get(hass).async_get(entity_id) is None
+    assert hass.states.get("sensor.energy_price_graph_next_cheapest_hours")
+
+
+# --------------------------------------------------------------------------
+# Days on which the clock changes
+# --------------------------------------------------------------------------
+
+
+def _utc_hours(first: str, prices: list[float]) -> list[tuple[datetime, float]]:
+    start = dt_util.parse_datetime(first)
+    return [(start + timedelta(hours=i), p) for i, p in enumerate(prices)]
+
+
+async def test_clock_forward_keeps_runs_together(hass: HomeAssistant) -> None:
+    """28 March 2027: 02:00 does not exist, 01:00 is followed by 03:00."""
+    await hass.config.async_set_time_zone(TZ)
+    # 23 hours, from 00:00 local (23:00 UTC the day before).
+    values = [5.0] * 23
+    values[1] = values[2] = values[3] = 1.0  # 01:00, 03:00 and 04:00 local
+    prices = hourly(_utc_hours("2027-03-27T23:00:00+00:00", values))
+    assert len(prices) == 23
+    cheap, _ = calculate(prices, 3, 0)
+    runs = periods(cheap)
+    assert len(runs) == 1
+    assert runs[0][1] - runs[0][0] == timedelta(hours=3)
+    assert local_iso(runs[0][0]) == "2027-03-28T01:00:00+01:00"
+    assert local_iso(runs[0][1]) == "2027-03-28T05:00:00+02:00"
+    # The cheapest block may span the hour that is skipped.
+    since = dt_util.parse_datetime("2027-03-27T23:00:00+00:00")
+    block = best_block(prices, 3, since)
+    assert block is not None
+    assert local_iso(block[0]) == "2027-03-28T01:00:00+01:00"
+    assert block[1] == 1.0
+
+
+async def test_clock_back_keeps_both_hours(hass: HomeAssistant) -> None:
+    """31 October 2027: 02:00 occurs twice and both hours count."""
+    await hass.config.async_set_time_zone(TZ)
+    values = [5.0] * 25
+    values[2] = 1.0  # the first 02:00 (summer time)
+    values[3] = 9.0  # the second 02:00 (winter time)
+    prices = hourly(_utc_hours("2027-10-30T22:00:00+00:00", values))
+    assert len(prices) == 25
+    cheap, dear = calculate(prices, 1, 1)
+    assert [local_iso(h) for h in cheap] == ["2027-10-31T02:00:00+02:00"]
+    assert [local_iso(h) for h in dear] == ["2027-10-31T02:00:00+01:00"]
+
+
+def test_most_expensive_block() -> None:
+    start = dt_util.parse_datetime("2026-09-28T00:00:00+02:00")
+    prices = _day(start, [1, 2, 9, 8, 3, 1])
+    assert best_block(prices, 2, start, expensive=True) == (
+        start + timedelta(hours=2),
+        8.5,
+    )

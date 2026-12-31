@@ -5,7 +5,7 @@ from typing import Any
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.energy_price_graph.forecast import async_get_forecast
@@ -119,6 +119,35 @@ async def test_tibber(hass: HomeAssistant) -> None:
     )
     result = await async_get_forecast(hass, entity_id)
     assert result["points"] == [["2026-09-28T10:00:00+02:00", 0.31]]
+
+
+async def test_tibber_picks_the_home_of_the_sensor(hass: HomeAssistant) -> None:
+    """With two homes the one of the sensor's device is used, not the first."""
+    entry = MockConfigEntry(domain="tibber")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("tibber", "second")},
+        name="Summer house",
+    )
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor", "tibber", "second", config_entry=entry, device_id=device.id
+    )
+    _register(
+        hass,
+        "tibber",
+        "get_prices",
+        lambda c: {
+            "prices": {
+                "Home": [{"start_time": "2026-09-28T10:00:00+02:00", "price": 0.31}],
+                "Summer house": [
+                    {"start_time": "2026-09-28T10:00:00+02:00", "price": 0.12}
+                ],
+            }
+        },
+    )
+    result = await async_get_forecast(hass, entity.entity_id)
+    assert result["points"] == [["2026-09-28T10:00:00+02:00", 0.12]]
 
 
 async def test_unknown_or_missing_integration(hass: HomeAssistant) -> None:
