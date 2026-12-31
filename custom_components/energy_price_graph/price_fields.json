@@ -1,0 +1,36 @@
+{
+  "time": [
+    "start",
+    "from",
+    "time",
+    "datetime",
+    "date_time",
+    "start_time",
+    "startsAt",
+    "starts_at",
+    "valid_from",
+    "date",
+    "timestamp"
+  ],
+  "end": [
+    "end",
+    "till",
+    "to",
+    "end_time",
+    "endsAt",
+    "ends_at",
+    "valid_till"
+  ],
+  "value": [
+    "value",
+    "price",
+    "total",
+    "electricity_price",
+    "price_eur",
+    "marketPrice",
+    "market_price",
+    "price_incl_vat",
+    "energy_price",
+    "gas_price"
+  ]
+}

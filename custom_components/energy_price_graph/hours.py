@@ -13,8 +13,10 @@ from collections.abc import Iterable
 import contextlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+import json
 import logging
 import math
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.recorder import get_instance
@@ -57,33 +59,14 @@ RETRY_INTERVAL = timedelta(minutes=1)
 # A day counts once (almost) all of its hours are known, as in the graph.
 MIN_HOURS = 20
 
-# Same keys as the frontend module (forecastPoints).
-TIME_KEYS = [
-    "start",
-    "from",
-    "time",
-    "datetime",
-    "date_time",
-    "start_time",
-    "startsAt",
-    "starts_at",
-    "valid_from",
-    "date",
-    "timestamp",
-]
-END_KEYS = ["end", "till", "to", "end_time", "endsAt", "ends_at", "valid_till"]
-VALUE_KEYS = [
-    "value",
-    "price",
-    "total",
-    "electricity_price",
-    "price_eur",
-    "marketPrice",
-    "market_price",
-    "price_incl_vat",
-    "energy_price",
-    "gas_price",
-]
+# Names of the fields with the time and the price in the attributes of a price
+# sensor. The frontend module (forecastPoints) is built from the same file.
+_PRICE_FIELDS: dict[str, list[str]] = json.loads(
+    (Path(__file__).parent / "price_fields.json").read_text(encoding="utf-8")
+)
+TIME_KEYS = _PRICE_FIELDS["time"]
+END_KEYS = _PRICE_FIELDS["end"]
+VALUE_KEYS = _PRICE_FIELDS["value"]
 
 Points = list[tuple[datetime, float]]
 

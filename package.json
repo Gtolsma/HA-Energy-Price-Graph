@@ -4,11 +4,14 @@
   "type": "module",
   "description": "Development tooling for the Energy Price Graph frontend module",
   "scripts": {
+    "build": "node frontend/build.mjs",
+    "pretest": "npm run build",
     "test": "TZ=Europe/Amsterdam node --test tests/js/*.test.mjs",
     "lint": "eslint"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "esbuild": "0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.14.0"
   }
