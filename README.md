@@ -139,7 +139,7 @@ Go to **Settings → Devices & services → Energy Price Graph → Configure**. 
 | Highlight the cheapest hours per day | 0 (off) | Shades the N cheapest hours of each day green, for example to plan the washing machine or charging. Only days of which at least 20 hours of prices are known are marked, so with a forecast also today and tomorrow. Only at a resolution of an hour or finer. |
 | Highlight the most expensive hours per day | 0 (off) | Shades the N most expensive hours of each day orange, for example to avoid using much power or to discharge a home battery. Same rules as the cheapest hours; an hour is never marked as both. |
 | Cheapest and most expensive block of consecutive hours | 0 (off) | Looks for the cheapest and the most expensive run of N hours in a row, for example for a washing machine or dishwasher. Both are drawn in the graph as a thick line along the top with their name, and listed on the hours card. The cheapest one is also the *Cheapest block start* [sensor](#-sensors). |
-| Show the cheap and expensive hours card | On | Card above *Average price* on the Electricity tab with today's prices as a strip of 24 hours and the cheapest and most expensive hours and blocks. Only shown when at least one of the three options above is set. |
+| Show the cheap and expensive hours card | On | Card above *Average price* on the Electricity tab with today's prices as a strip of 24 hours and the cheapest and most expensive hours and blocks. Only shown when the number of cheapest hours, the number of most expensive hours or the block is set. |
 | Highlight negative prices | On | Shades the area below zero and draws a zero line when the price is negative. |
 
 ### 🚦 Current price

@@ -25,7 +25,9 @@ import {
   forecastScale,
   energySources,
   gridStatIds,
+  blockNames,
   blockSpan,
+  patchStrategy,
   cardTop,
   compareSentence,
   editorForm,
@@ -1096,15 +1098,20 @@ describe("blocks and the hours of the integration in the graph", () => {
     const ov = { ...base, hoursData, blockLabels: { cheapest: "Cheapest block", expensive: "Most expensive block" } };
     const out = withOverlays(series(prices), ov, "stepped");
     const cheap = out.find((s) => s.id === "epg-overlay-block-cheapest");
-    assert.equal(cheap.data[0].value[0], T0 + 4 * HOUR);
-    assert.equal(cheap.data[1][0], T0 + 7 * HOUR);
-    assert.ok(Math.abs(cheap.data[0].value[1] - 0.43) < 1e-9 && Math.abs(cheap.data[1][1] - 0.43) < 1e-9);
-    assert.equal(cheap.data[0].label.formatter, "Cheapest block");
-    assert.equal(cheap.data[0].label.show, true);
+    assert.equal(cheap.data[0][0], T0 + 4 * HOUR);
+    assert.equal(cheap.data[1].value[0], T0 + 5.5 * HOUR);
+    assert.equal(cheap.data[2][0], T0 + 7 * HOUR);
+    // Above the highest price (0.43), with room for the name above the line.
+    const level = cheap.data[1].value[1];
+    assert.ok(cheap.data[0][1] === level && level > 0.43);
+    assert.ok(out.find((s) => s.id === "epg-overlay-block-room").data[0][1] > level);
+    assert.equal(cheap.data[1].label.formatter, "Cheapest block");
+    assert.equal(cheap.data[1].label.show, true);
+    assert.equal(cheap.data[1].label.position, "top");
     assert.equal(cheap.lineStyle.width, 3);
     assert.deepEqual(cheap.tooltip, { show: false });
     const dear = out.find((s) => s.id === "epg-overlay-block-expensive");
-    assert.equal(dear.data[0].label.formatter, "Most expensive block");
+    assert.equal(dear.data.find((p) => p.label).label.formatter, "Most expensive block");
     assert.equal(dear.color, "#fa0");
   });
 
@@ -1216,5 +1223,83 @@ describe("visual editor of the cards", () => {
       const label = form.computeLabel(field);
       assert.ok(label && label !== field.name, field.name);
     }
+  });
+});
+
+describe("names of the blocks in the graph", () => {
+  const end = T0 + 24 * HOUR;
+  const block = (from, to, text = "Most expensive block") => ({ from: T0 + from * HOUR, to: T0 + to * HOUR, text });
+
+  it("centres the name above the block, also when the block is shorter than the name", () => {
+    assert.deepEqual(blockNames([block(12, 14)], T0, end, 1000), [{ at: T0 + 13 * HOUR, align: "center", row: 0 }]);
+  });
+
+  it("keeps the name inside the graph", () => {
+    const [first] = blockNames([block(0, 2)], T0, end, 1000);
+    assert.deepEqual(first, { at: T0, align: "left", row: 0 });
+    const [last] = blockNames([block(22, 24)], T0, end, 1000);
+    assert.deepEqual(last, { at: end, align: "right", row: 0 });
+  });
+
+  it("puts the second name a row higher only when the names would overlap", () => {
+    const blocks = [block(10, 12, "Cheapest block"), block(14, 16)];
+    assert.deepEqual(blockNames(blocks, T0, end, 1000).map((n) => n.row), [0, 0]);
+    assert.deepEqual(blockNames(blocks, T0, end, 300).map((n) => n.row), [0, 1]);
+  });
+});
+
+describe("Gas and Water tab of Home Assistant 2027.1", () => {
+  const options = { show_gas: true, gas_views: ["gas"], show_water: true };
+  const prefs = {
+    sources: [{ type: "meter", resource: "gas", stat_energy_from: "sensor.gas", entity_energy_price: "sensor.gas_price" }],
+  };
+  const hass = {
+    language: "en",
+    states: {},
+    callWS: async ({ type }) => (type === "energy/get_prefs" ? prefs : type === "energy_price_graph/options" ? options : {}),
+  };
+  const strategy = () =>
+    class {
+      static async generate(config) {
+        return {
+          type: "sections",
+          sections: [
+            {
+              type: "grid",
+              cards: [
+                { type: "energy-compare" },
+                { type: "energy-resource-graph", resource: config.resource },
+                { type: "energy-sources-table" },
+              ],
+            },
+          ],
+        };
+      }
+    };
+  const cards = async (tag, config) => {
+    const ctor = strategy();
+    patchStrategy(tag, ctor);
+    const view = await ctor.generate({ collection_key: "energy_dashboard", ...config }, hass);
+    return view.sections[0].cards.map((c) => c.type);
+  };
+
+  it("adds the gas price graph below the gas graph and its totals", async () => {
+    const types = await cards("energy-resource-view-strategy", { resource: "gas" });
+    assert.equal(types.length, 4);
+    assert.equal(types[3], "statistics-graph");
+  });
+
+  it("adds the water costs card", async () => {
+    const types = await cards("energy-resource-view-strategy", { resource: "water" });
+    assert.deepEqual(types.slice(3), ["custom:energy-price-water-card"]);
+  });
+
+  it("leaves the tab of another resource alone", async () => {
+    assert.equal((await cards("energy-resource-view-strategy", { resource: "heat" })).length, 3);
+  });
+
+  it("still handles the separate strategies of older versions", async () => {
+    assert.equal((await cards("gas-view-strategy", {})).length, 4);
+    assert.equal((await cards("water-view-strategy", {})).length, 4);
   });
 });

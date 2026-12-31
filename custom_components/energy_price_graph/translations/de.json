@@ -64,7 +64,7 @@
           "show_average_line": "Waagerechte gepunktete Linie beim durchschnittlichen Bezugspreis des angezeigten Zeitraums (einschließlich kommender Preise).",
           "cheapest_hours": "Färbt die N günstigsten Stunden jedes Tages (0 = aus), zum Beispiel um Waschmaschine oder Laden zu planen. Nur für Tage, deren Preise (fast) alle bekannt sind, mit Prognose also auch heute und morgen.",
           "expensive_hours": "Färbt die N teuersten Stunden jedes Tages orange (0 = aus), zum Beispiel um großen Verbrauch zu vermeiden oder einen Heimspeicher zu entladen. Eine Stunde ist nie zugleich günstigste und teuerste.",
-          "show_hours_card": "Karte über Durchschnittspreis im Tab Strom mit den Preisen von heute als Streifen von 24 Stunden, mit den günstigsten und teuersten Stunden und Blöcken markiert. Nur sichtbar, wenn mindestens einer der drei Schieberegler oben eingestellt ist.",
+          "show_hours_card": "Karte über Durchschnittspreis im Tab Strom mit den Preisen von heute als Streifen von 24 Stunden, mit den günstigsten und teuersten Stunden und Blöcken markiert. Nur sichtbar, wenn die Anzahl der günstigsten Stunden, die Anzahl der teuersten Stunden oder der Block aufeinanderfolgender Stunden eingestellt ist.",
           "block_hours": "Sucht die günstigste und die teuerste Folge von N Stunden am Stück (0 = aus), zum Beispiel für Waschmaschine oder Geschirrspüler. Beide stehen im Diagramm und auf der Stundenkarte. Der Sensor Start des günstigsten Blocks gibt Beginn, Ende und Durchschnittspreis des günstigsten Blocks an.",
           "highlight_negative": "Färbt den Bereich unter null und zeichnet eine Nulllinie, wenn der Preis negativ ist."
         }

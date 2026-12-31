@@ -64,7 +64,7 @@
           "show_average_line": "Vandret prikket linje ved den gennemsnitlige importpris for den viste periode (inklusive kommende priser).",
           "cheapest_hours": "Farver døgnets N billigste timer (0 = fra), for eksempel til at planlægge vaskemaskinen eller opladning. Kun for dage, hvor (næsten) alle priser er kendt, med prognose altså også i dag og i morgen.",
           "expensive_hours": "Farver døgnets N dyreste timer orange (0 = fra), for eksempel for at undgå stort forbrug eller til at aflade et hjemmebatteri. En time markeres aldrig både som billigst og dyrest.",
-          "show_hours_card": "Kort over Gennemsnitspris på fanen El med dagens priser som en stribe på 24 timer, med de billigste og dyreste timer og blokke markeret. Vises kun, når mindst én af de tre skydere ovenfor er indstillet.",
+          "show_hours_card": "Kort over Gennemsnitspris på fanen El med dagens priser som en stribe på 24 timer, med de billigste og dyreste timer og blokke markeret. Vises kun, når antallet af billigste timer, antallet af dyreste timer eller blokken af sammenhængende timer er indstillet.",
           "block_hours": "Finder den billigste og den dyreste række af N timer i træk (0 = fra), for eksempel til vaskemaskine eller opvaskemaskine. Begge vises i grafen og på timekortet. Sensoren Start på billigste blok giver start, slut og gennemsnitspris for den billigste blok.",
           "highlight_negative": "Farver området under nul og tegner en nullinje, når prisen er negativ."
         }

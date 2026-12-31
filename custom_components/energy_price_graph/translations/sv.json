@@ -64,7 +64,7 @@
           "show_average_line": "Horisontell prickad linje vid det genomsnittliga importpriset för den visade perioden (inklusive kommande priser).",
           "cheapest_hours": "Färgar dagens N billigaste timmar (0 = av), till exempel för att planera tvättmaskinen eller laddningen. Endast för dagar där (nästan) alla priser är kända, med prognos alltså även idag och imorgon.",
           "expensive_hours": "Färgar dagens N dyraste timmar orange (0 = av), till exempel för att undvika stor förbrukning eller för att ladda ur ett hembatteri. En timme markeras aldrig som både billigast och dyrast.",
-          "show_hours_card": "Kort ovanför Medelpris på fliken El med dagens priser som en remsa på 24 timmar, med de billigaste och dyraste timmarna och blocken markerade. Visas bara när minst ett av de tre reglagen ovan är inställt.",
+          "show_hours_card": "Kort ovanför Medelpris på fliken El med dagens priser som en remsa på 24 timmar, med de billigaste och dyraste timmarna och blocken markerade. Visas bara när antalet billigaste timmar, antalet dyraste timmar eller blocket av sammanhängande timmar är inställt.",
           "block_hours": "Söker den billigaste och den dyraste följden av N timmar i rad (0 = av), till exempel för tvättmaskin eller diskmaskin. Båda visas i grafen och på timkortet. Sensorn Start för billigaste blocket ger start, slut och snittpris för det billigaste blocket.",
           "highlight_negative": "Färgar området under noll och ritar en nollinje när priset är negativt."
         }
