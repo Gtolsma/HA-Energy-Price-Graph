@@ -15,148 +15,161 @@
       "init": {
         "title": "Alternativer for Energy Price Graph",
         "description": "Endringer gjelder neste gang du åpner Energi-dashbordet.",
-        "sections": {
-          "graph": {
-            "name": "Prisgraf",
-            "description": "Hvordan prisgrafen ser ut og på hvilke faner den vises.",
-            "data": {
-              "period": "Oppløsning",
-              "line_style": "Linjestil",
-              "views": "Vis prisgrafen på faner",
-              "show_export": "Vis eksportpris",
-              "minmax": "Vis min/maks per periode",
-              "show_compare": "Vis sammenligningsperioden"
-            },
-            "data_description": {
-              "period": "Auto (fin) viser hvert pristrinn (5-minuttersdata, så kvartersprisene endres nøyaktig kl. :00, :15, :30 og :45) for perioder opptil en uke innenfor recorder-historikken, og time- eller døgngjennomsnitt for lengre perioder. Auto bruker timegjennomsnitt for et døgn. 5-minuttersdata lagres så lenge recorderen lagrer historikk (purge_keep_days, standard 10 dager).",
-              "line_style": "Rett forbinder punktene direkte. Trinn viser den nøyaktige prisen per periode. Myk tegner en avrundet kurve.",
-              "views": "Faner i Energi-dashbordet der strømprisgrafen vises.",
-              "show_export": "Legger til en ekstra linje når eksportprisen er en annen sensor enn importprisen.",
-              "minmax": "Tegner også den laveste og høyeste prisen innenfor hver periode.",
-              "show_compare": "Når Sammenlign data er slått på i energi-datovelgeren, tegnes også prisene for forrige periode (eller samme periode i fjor) som en blek linje over den valgte perioden."
-            }
-          },
-          "markers": {
-            "name": "Markeringer i grafen",
-            "description": "Ekstra linjer og fremhevede områder i prisgrafen.",
-            "data": {
-              "show_now_line": "Vis en linje ved nåværende tidspunkt",
-              "show_average_line": "Vis gjennomsnittsprisen som en linje",
-              "cheapest_hours": "Fremhev de billigste timene per dag",
-              "expensive_hours": "Fremhev de dyreste timene per dag",
-              "show_hours_card": "Vis kortet med billige og dyre timer",
-              "block_hours": "Billigste blokk med sammenhengende timer",
-              "highlight_negative": "Fremhev negative priser"
-            },
-            "data_description": {
-              "show_now_line": "Loddrett stiplet linje ved nåværende tidspunkt når den valgte perioden inkluderer nå.",
-              "show_average_line": "Vannrett prikket linje ved gjennomsnittlig importpris for den viste perioden (inkludert kommende priser).",
-              "cheapest_hours": "Farger døgnets N billigste timer (0 = av), for eksempel for å planlegge vaskemaskinen eller lading. Bare for dager der (nesten) alle prisene er kjent, med prognose altså også i dag og i morgen.",
-              "expensive_hours": "Farger døgnets N dyreste timer oransje (0 = av), for eksempel for å unngå stort forbruk eller for å lade ut et hjemmebatteri. En time markeres aldri som både billigst og dyrest.",
-              "show_hours_card": "Kort over Gjennomsnittspris på fanen Strøm med dagens billigste og dyreste timer som stolper. Vises bare når minst én av de to glidebryterne ovenfor er stilt inn.",
-              "block_hours": "Finner den billigste rekken med N timer på rad (0 = av), for eksempel for vaskemaskin eller oppvaskmaskin. Brukes av sensoren Start for billigste blokk, med start, slutt og snittpris.",
-              "highlight_negative": "Farger området under null og tegner en nullinje når prisen er negativ."
-            }
-          },
-          "current": {
-            "name": "Nåværende pris",
-            "description": "Merker med nåværende pris i grafens overskrift.",
-            "data": {
-              "show_current": "Vis nåværende pris",
-              "show_price_colors": "Fargelegg nåværende pris",
-              "price_color_threshold": "Margin rundt gjennomsnittet"
-            },
-            "data_description": {
-              "show_current": "Små merker i kortets overskrift med nåværende pris.",
-              "show_price_colors": "Grønn når nåværende pris er gunstig sammenlignet med dagens gjennomsnittspris (hele dagen når en prognose finnes, ellers prisene så langt i dag) (lav for import og gass, høy for eksport), oransje rundt gjennomsnittet, rød når den er ugunstig.",
-              "price_color_threshold": "Hvor mye prisen kan avvike fra dagens gjennomsnitt og fortsatt regnes som gjennomsnittlig (oransje). Måles mot gjennomsnittsprisen eller, når prisene er nær null, mot halvparten av dagens prisspenn."
-            }
-          },
-          "average": {
-            "name": "Gjennomsnittspris",
-            "description": "Kort under Energifordeling på fanen Strøm.",
-            "data": {
-              "show_average": "Vis gjennomsnittspris",
-              "show_savings": "Vis resultatet som beløp",
-              "show_timing": "Vis timing",
-              "import_surcharge": "Påslag på markedets importpris (per kWh)",
-              "export_surcharge": "Påslag på markedets eksportpris (per kWh)"
-            },
-            "data_description": {
-              "show_average": "Kort under Energifordeling på fanen Strøm med din gjennomsnittlige import- og eksportpris for den valgte perioden, ved siden av gjennomsnittlig markedspris.",
-              "show_savings": "Viser hvor mye bedre eller dårligere du gjorde det enn markedsgjennomsnittet, i din valuta, for import og eksport hver for seg og totalt.",
-              "show_timing": "Andel av importen din i den billigste og den dyreste fjerdedelen av døgnets timer (for perioder opptil 35 dager). Ved jevnt fordelt forbruk er begge omtrent 25 %.",
-              "import_surcharge": "Legges til gjennomsnittet av importprissensoren, for eksempel elavgift og strømleverandørens påslag, når kostnadene dine inkluderer dem, men prissensoren ikke gjør det. 0 = ingen.",
-              "export_surcharge": "Legges til gjennomsnittet av eksportprissensoren (kan være negativt, for eksempel et gebyr for innmating). 0 = ingen."
-            }
-          },
-          "gas": {
-            "name": "Gass",
-            "description": "Graf over gassprisen.",
-            "data": {
-              "show_gas": "Vis gasspris",
-              "gas_views": "Vis gassprisgrafen på faner",
-              "gas_cheapest_hours": "Fremhev de billigste timene per dag",
-              "gas_expensive_hours": "Fremhev de dyreste timene per dag"
-            },
-            "data_description": {
-              "show_gas": "Prisgraf med gassprissensoren fra energiinnstillingene dine.",
-              "gas_views": "Faner i Energi-dashbordet der gassprisgrafen vises.",
-              "gas_cheapest_hours": "Farger de N billigste timene hver dag i gassprisgrafen (0 = av). Gassprisen er ofte den samme hele dagen, så dette er av som standard.",
-              "gas_expensive_hours": "Farger de N dyreste timene hver dag oransje i gassprisgrafen (0 = av)."
-            }
-          },
-          "water": {
-            "name": "Vann",
-            "description": "Kort med vannkostnader.",
-            "data": {
-              "show_water": "Vis vannkostnader"
-            },
-            "data_description": {
-              "show_water": "Kort på fanen Vann med forbruk, pris og kostnader sammenlignet med forrige periode. Prisen kommer fra vannkilden i energiinnstillingene dine."
-            }
-          },
-          "forecast": {
-            "name": "Prognose (kommende priser)",
-            "description": "Kommende priser tegnes som en stiplet linje; velg i morgen i datovelgeren for å se i morgen. De leses fra attributtene til en sensor (for eksempel Nord Pool, ENTSO-e, Zonneplan eller Frank Energie) eller, for Nord Pool, Tibber, EnergyZero og easyEnergy i Home Assistant, fra integrasjonens handling.",
-            "data": {
-              "forecast_auto": "Bruk selve prissensoren",
-              "forecast_import_entity": "Prognose for importpris",
-              "forecast_export_entity": "Prognose for eksportpris",
-              "forecast_gas_entity": "Prognose for gasspris",
-              "forecast_attribute": "Attributt med kommende priser",
-              "forecast_value_key": "Felt med prisen"
-            },
-            "data_description": {
-              "forecast_auto": "Når ingen prognosesensor er valgt nedenfor, letes det etter kommende priser på selve prissensoren (attributter eller integrasjonens handling).",
-              "forecast_import_entity": "La stå tomt for å bruke selve prissensoren (se ovenfor) eller for ingen prognoselinje.",
-              "forecast_export_entity": "La stå tomt for å bruke selve prissensoren (se ovenfor) eller for ingen prognoselinje.",
-              "forecast_gas_entity": "La stå tomt for å bruke selve prissensoren (se ovenfor) eller for ingen prognoselinje.",
-              "forecast_attribute": "Les bare dette attributtet, for eksempel raw_tomorrow eller prices. La stå tomt for å søke i alle attributter.",
-              "forecast_value_key": "Navnet på feltet med prisen i hvert element, for eksempel value eller price_incl_vat. La stå tomt for å finne det automatisk."
-            }
-          },
-          "advanced": {
-            "name": "Avansert",
-            "description": "Overstyringer for sensorer, tittel og navn.",
-            "data": {
-              "title": "Kortets tittel",
-              "import_entity": "Importprissensor (overstyring)",
-              "export_entity": "Eksportprissensor (overstyring)",
-              "gas_entity": "Gassprissensor (overstyring)",
-              "import_name": "Navn på importlinjen",
-              "export_name": "Navn på eksportlinjen"
-            },
-            "data_description": {
-              "title": "La stå tomt for standardtittelen.",
-              "import_entity": "La stå tomt for å bruke sensoren fra energiinnstillingene dine.",
-              "export_entity": "La stå tomt for å bruke sensoren fra energiinnstillingene dine.",
-              "gas_entity": "La stå tomt for å bruke sensoren fra energiinnstillingene dine.",
-              "import_name": "La stå tomt for standardnavnet.",
-              "export_name": "La stå tomt for standardnavnet."
-            }
-          }
+        "menu_options": {
+          "graph": "Prisgraf",
+          "markers": "Markeringer i grafen",
+          "current": "Nåværende pris",
+          "average": "Gjennomsnittspris",
+          "gas": "Gass",
+          "water": "Vann",
+          "forecast": "Prognose (kommende priser)",
+          "advanced": "Avansert",
+          "check": "Kontroller hva som ble funnet"
         }
+      },
+      "graph": {
+        "title": "Prisgraf",
+        "description": "Hvordan prisgrafen ser ut og på hvilke faner den vises.",
+        "data": {
+          "period": "Oppløsning",
+          "line_style": "Linjestil",
+          "views": "Vis prisgrafen på faner",
+          "show_export": "Vis eksportpris",
+          "minmax": "Vis min/maks per periode",
+          "show_compare": "Vis sammenligningsperioden"
+        },
+        "data_description": {
+          "period": "Auto (fin) viser hvert pristrinn (5-minuttersdata, så kvartersprisene endres nøyaktig kl. :00, :15, :30 og :45) for perioder opptil en uke innenfor recorder-historikken, og time- eller døgngjennomsnitt for lengre perioder. Auto bruker timegjennomsnitt for et døgn. 5-minuttersdata lagres så lenge recorderen lagrer historikk (purge_keep_days, standard 10 dager).",
+          "line_style": "Rett forbinder punktene direkte. Trinn viser den nøyaktige prisen per periode. Myk tegner en avrundet kurve.",
+          "views": "Faner i Energi-dashbordet der strømprisgrafen vises.",
+          "show_export": "Legger til en ekstra linje når eksportprisen er en annen sensor enn importprisen.",
+          "minmax": "Tegner også den laveste og høyeste prisen innenfor hver periode.",
+          "show_compare": "Når Sammenlign data er slått på i energi-datovelgeren, tegnes også prisene for forrige periode (eller samme periode i fjor) som en blek linje over den valgte perioden."
+        }
+      },
+      "markers": {
+        "title": "Markeringer i grafen",
+        "description": "Ekstra linjer og fremhevede områder i prisgrafen.",
+        "data": {
+          "show_now_line": "Vis en linje ved nåværende tidspunkt",
+          "show_average_line": "Vis gjennomsnittsprisen som en linje",
+          "cheapest_hours": "Fremhev de billigste timene per dag",
+          "expensive_hours": "Fremhev de dyreste timene per dag",
+          "show_hours_card": "Vis kortet med billige og dyre timer",
+          "block_hours": "Billigste blokk med sammenhengende timer",
+          "highlight_negative": "Fremhev negative priser"
+        },
+        "data_description": {
+          "show_now_line": "Loddrett stiplet linje ved nåværende tidspunkt når den valgte perioden inkluderer nå.",
+          "show_average_line": "Vannrett prikket linje ved gjennomsnittlig importpris for den viste perioden (inkludert kommende priser).",
+          "cheapest_hours": "Farger døgnets N billigste timer (0 = av), for eksempel for å planlegge vaskemaskinen eller lading. Bare for dager der (nesten) alle prisene er kjent, med prognose altså også i dag og i morgen.",
+          "expensive_hours": "Farger døgnets N dyreste timer oransje (0 = av), for eksempel for å unngå stort forbruk eller for å lade ut et hjemmebatteri. En time markeres aldri som både billigst og dyrest.",
+          "show_hours_card": "Kort over Gjennomsnittspris på fanen Strøm med dagens billigste og dyreste timer som stolper. Vises bare når minst én av de to glidebryterne ovenfor er stilt inn.",
+          "block_hours": "Finner den billigste rekken med N timer på rad (0 = av), for eksempel for vaskemaskin eller oppvaskmaskin. Brukes av sensoren Start for billigste blokk, med start, slutt og snittpris.",
+          "highlight_negative": "Farger området under null og tegner en nullinje når prisen er negativ."
+        }
+      },
+      "current": {
+        "title": "Nåværende pris",
+        "description": "Merker med nåværende pris i grafens overskrift.",
+        "data": {
+          "show_current": "Vis nåværende pris",
+          "show_price_colors": "Fargelegg nåværende pris",
+          "price_color_threshold": "Margin rundt gjennomsnittet"
+        },
+        "data_description": {
+          "show_current": "Små merker i kortets overskrift med nåværende pris.",
+          "show_price_colors": "Grønn når nåværende pris er gunstig sammenlignet med dagens gjennomsnittspris (hele dagen når en prognose finnes, ellers prisene så langt i dag) (lav for import og gass, høy for eksport), oransje rundt gjennomsnittet, rød når den er ugunstig.",
+          "price_color_threshold": "Hvor mye prisen kan avvike fra dagens gjennomsnitt og fortsatt regnes som gjennomsnittlig (oransje). Måles mot gjennomsnittsprisen eller, når prisene er nær null, mot halvparten av dagens prisspenn."
+        }
+      },
+      "average": {
+        "title": "Gjennomsnittspris",
+        "description": "Kort under Energifordeling på fanen Strøm.",
+        "data": {
+          "show_average": "Vis gjennomsnittspris",
+          "show_savings": "Vis resultatet som beløp",
+          "show_timing": "Vis timing",
+          "import_surcharge": "Påslag på markedets importpris (per kWh)",
+          "export_surcharge": "Påslag på markedets eksportpris (per kWh)"
+        },
+        "data_description": {
+          "show_average": "Kort under Energifordeling på fanen Strøm med din gjennomsnittlige import- og eksportpris for den valgte perioden, ved siden av gjennomsnittlig markedspris.",
+          "show_savings": "Viser hvor mye bedre eller dårligere du gjorde det enn markedsgjennomsnittet, i din valuta, for import og eksport hver for seg og totalt.",
+          "show_timing": "Andel av importen din i den billigste og den dyreste fjerdedelen av døgnets timer (for perioder opptil 35 dager). Ved jevnt fordelt forbruk er begge omtrent 25 %.",
+          "import_surcharge": "Legges til gjennomsnittet av importprissensoren, for eksempel elavgift og strømleverandørens påslag, når kostnadene dine inkluderer dem, men prissensoren ikke gjør det. 0 = ingen.",
+          "export_surcharge": "Legges til gjennomsnittet av eksportprissensoren (kan være negativt, for eksempel et gebyr for innmating). 0 = ingen."
+        }
+      },
+      "gas": {
+        "title": "Gass",
+        "description": "Graf over gassprisen.",
+        "data": {
+          "show_gas": "Vis gasspris",
+          "gas_views": "Vis gassprisgrafen på faner",
+          "gas_cheapest_hours": "Fremhev de billigste timene per dag",
+          "gas_expensive_hours": "Fremhev de dyreste timene per dag"
+        },
+        "data_description": {
+          "show_gas": "Prisgraf med gassprissensoren fra energiinnstillingene dine.",
+          "gas_views": "Faner i Energi-dashbordet der gassprisgrafen vises.",
+          "gas_cheapest_hours": "Farger de N billigste timene hver dag i gassprisgrafen (0 = av). Gassprisen er ofte den samme hele dagen, så dette er av som standard.",
+          "gas_expensive_hours": "Farger de N dyreste timene hver dag oransje i gassprisgrafen (0 = av)."
+        }
+      },
+      "water": {
+        "title": "Vann",
+        "description": "Kort med vannkostnader.",
+        "data": {
+          "show_water": "Vis vannkostnader"
+        },
+        "data_description": {
+          "show_water": "Kort på fanen Vann med forbruk, pris og kostnader sammenlignet med forrige periode. Prisen kommer fra vannkilden i energiinnstillingene dine."
+        }
+      },
+      "forecast": {
+        "title": "Prognose (kommende priser)",
+        "description": "Kommende priser tegnes som en stiplet linje; velg i morgen i datovelgeren for å se i morgen. De leses fra attributtene til en sensor (for eksempel Nord Pool, ENTSO-e, Zonneplan eller Frank Energie) eller, for Nord Pool, Tibber, EnergyZero og easyEnergy i Home Assistant, fra integrasjonens handling.",
+        "data": {
+          "forecast_auto": "Bruk selve prissensoren",
+          "forecast_import_entity": "Prognose for importpris",
+          "forecast_export_entity": "Prognose for eksportpris",
+          "forecast_gas_entity": "Prognose for gasspris",
+          "forecast_attribute": "Attributt med kommende priser",
+          "forecast_value_key": "Felt med prisen"
+        },
+        "data_description": {
+          "forecast_auto": "Når ingen prognosesensor er valgt nedenfor, letes det etter kommende priser på selve prissensoren (attributter eller integrasjonens handling).",
+          "forecast_import_entity": "La stå tomt for å bruke selve prissensoren (se ovenfor) eller for ingen prognoselinje.",
+          "forecast_export_entity": "La stå tomt for å bruke selve prissensoren (se ovenfor) eller for ingen prognoselinje.",
+          "forecast_gas_entity": "La stå tomt for å bruke selve prissensoren (se ovenfor) eller for ingen prognoselinje.",
+          "forecast_attribute": "Les bare dette attributtet, for eksempel raw_tomorrow eller prices. La stå tomt for å søke i alle attributter.",
+          "forecast_value_key": "Navnet på feltet med prisen i hvert element, for eksempel value eller price_incl_vat. La stå tomt for å finne det automatisk."
+        }
+      },
+      "advanced": {
+        "title": "Avansert",
+        "description": "Overstyringer for sensorer, tittel og navn.",
+        "data": {
+          "title": "Kortets tittel",
+          "import_entity": "Importprissensor (overstyring)",
+          "export_entity": "Eksportprissensor (overstyring)",
+          "gas_entity": "Gassprissensor (overstyring)",
+          "import_name": "Navn på importlinjen",
+          "export_name": "Navn på eksportlinjen"
+        },
+        "data_description": {
+          "title": "La stå tomt for standardtittelen.",
+          "import_entity": "La stå tomt for å bruke sensoren fra energiinnstillingene dine.",
+          "export_entity": "La stå tomt for å bruke sensoren fra energiinnstillingene dine.",
+          "gas_entity": "La stå tomt for å bruke sensoren fra energiinnstillingene dine.",
+          "import_name": "La stå tomt for standardnavnet.",
+          "export_name": "La stå tomt for standardnavnet."
+        }
+      },
+      "check": {
+        "title": "Kontroll",
+        "description": "Hva integrasjonen fant på dette systemet.\n\n- Prissensor import: {import_sensor}\n- Prissensor eksport: {export_sensor}\n- Prissensor gass: {gas_sensor}\n- Billigste og dyreste timer fra: {hours}\n- Kommende priser via en handling: {forecast}\n- Energi-dashbordet: {frontend}\n\n✓ fungerer, ✗ trenger oppmerksomhet, — ikke i bruk eller ikke kjent ennå. Linjen Energi-dashbordet fylles ut når dashbordet har vært åpnet."
       }
     },
     "error": {
