@@ -10,7 +10,7 @@ import { AVG_CARD, GRAPH_CARD, HOURS_CARD, MARK, TAG, WATER_CARD } from "./const
 import { extendView, TARGETS } from "./inject.js";
 import { checkActive, PATCHED, report } from "./report.js";
 
-function patchStrategy(tag, ctor) {
+export function patchStrategy(tag, ctor) {
   const target = TARGETS[tag];
   if (!target) return;
   if (!ctor || typeof ctor.generate !== "function" || ctor[MARK]) return;
@@ -18,12 +18,14 @@ function patchStrategy(tag, ctor) {
   const original = ctor.generate;
   ctor.generate = async function (config, hass, ...rest) {
     const view = await original.call(this, config, hass, ...rest);
+    const tab = target.resources ? target.resources[config?.resource] : target;
+    if (!tab) return view; // a resource without a card of ours
     try {
-      await extendView(target, view, config, hass);
-      report(hass, "ok", target.key);
+      await extendView(tab, view, config, hass);
+      report(hass, "ok", tab.key);
     } catch (e) {
       console.error(TAG, "injection failed, dashboard left unchanged", e);
-      report(hass, "failed", target.key, e);
+      report(hass, "failed", tab.key, e);
     }
     return view;
   };

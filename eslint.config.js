@@ -19,6 +19,15 @@ export default [
     },
   },
   {
+    // Partly runs in Node, partly in the page it photographs.
+    files: ["docs/screenshots/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
+  {
     files: ["tests/js/**/*.mjs", "frontend/build.mjs", "eslint.config.js"],
     languageOptions: {
       ecmaVersion: 2022,

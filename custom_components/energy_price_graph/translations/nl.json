@@ -64,7 +64,7 @@
           "show_average_line": "Horizontale stippellijn op de gemiddelde inkoopprijs van de getoonde periode (inclusief komende prijzen).",
           "cheapest_hours": "Kleurt de N goedkoopste uren van elke dag (0 = uit), bijvoorbeeld om de wasmachine of het laden te plannen. Alleen voor dagen waarvan (bijna) alle prijzen bekend zijn, dus met een voorspelling ook vandaag en morgen.",
           "expensive_hours": "Kleurt de N duurste uren van elke dag oranje (0 = uit), bijvoorbeeld om groot verbruik te vermijden of een thuisbatterij te ontladen. Een uur is nooit tegelijk goedkoopste en duurste.",
-          "show_hours_card": "Kaart boven Gemiddelde prijs op het tabblad Elektriciteit met de prijzen van vandaag als strook van 24 uur, met de goedkoopste en duurste uren en blokken gemarkeerd. Alleen zichtbaar als minstens één van de drie schuifregelaars hierboven is ingesteld.",
+          "show_hours_card": "Kaart boven Gemiddelde prijs op het tabblad Elektriciteit met de prijzen van vandaag als strook van 24 uur, met de goedkoopste en duurste uren en blokken gemarkeerd. Alleen zichtbaar als het aantal goedkoopste uren, het aantal duurste uren of het blok aaneengesloten uren is ingesteld.",
           "block_hours": "Zoekt de goedkoopste en de duurste reeks van N uur achter elkaar (0 = uit), bijvoorbeeld voor de wasmachine of vaatwasser. Beide staan in de grafiek en op de urenkaart. De sensor Start goedkoopste blok geeft begin, einde en gemiddelde prijs van het goedkoopste blok.",
           "highlight_negative": "Kleurt het gebied onder nul en tekent een nullijn als de prijs negatief is."
         }

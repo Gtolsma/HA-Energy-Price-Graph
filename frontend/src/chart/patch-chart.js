@@ -58,7 +58,7 @@ export function patchChartBase(cls) {
           if (cfg?.[OVERLAY_KEY]) {
             const ov = cfg[OVERLAY_KEY];
             const hoursData = ov.backend ? backendHours(hass, () => refreshChart(this)) : null;
-            data = withOverlays(data, { ...ov, hoursData }, style, Date.now(), axisRange(this.options));
+            data = withOverlays(data, { ...ov, hoursData, plotWidth: this.clientWidth - 50 }, style, Date.now(), axisRange(this.options));
           }
           if (cfg?.[COMPARE_KEY]) data = compareFor(card, this, data, style);
           this.data = data;

@@ -1,0 +1,10 @@
+{
+  "domain": "epg_demo",
+  "name": "Energy Price Graph demo data",
+  "codeowners": [],
+  "dependencies": ["energy", "recorder"],
+  "documentation": "https://github.com/Gtolsma/HA-Energy-Price-Graph",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.0.0"
+}

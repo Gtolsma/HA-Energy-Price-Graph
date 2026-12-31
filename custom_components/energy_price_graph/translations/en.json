@@ -64,7 +64,7 @@
           "show_average_line": "Horizontal dotted line at the average import price of the period shown (including upcoming prices).",
           "cheapest_hours": "Shades the N cheapest hours of each day (0 = off), for example to plan the washing machine or charging. Only for days of which (almost) all prices are known, so with a forecast also today and tomorrow.",
           "expensive_hours": "Shades the N most expensive hours of each day orange (0 = off), for example to avoid using much power or to discharge a home battery. An hour is never marked as both cheapest and most expensive.",
-          "show_hours_card": "Card above Average price on the Electricity tab with the prices of today as a strip of 24 hours, with the cheapest and most expensive hours and blocks marked. Only shown when at least one of the three sliders above is set.",
+          "show_hours_card": "Card above Average price on the Electricity tab with the prices of today as a strip of 24 hours, with the cheapest and most expensive hours and blocks marked. Only shown when the number of cheapest hours, the number of most expensive hours or the block of consecutive hours is set.",
           "block_hours": "Looks for the cheapest and the most expensive run of N hours in a row (0 = off), for example for a washing machine or dishwasher. Both are shown in the graph and on the hours card. The sensor Cheapest block start gives the start, the end and the average price of the cheapest one.",
           "highlight_negative": "Shades the area below zero and draws a zero line when the price is negative."
         }

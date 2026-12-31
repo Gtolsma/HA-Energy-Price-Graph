@@ -63,7 +63,7 @@ export {
 export { levelFor } from "./chart/current-price.js";
 export { forecastPoints, forecastScale, withForecast } from "./chart/forecast.js";
 export { futureStatistics, handleFuture } from "./chart/future.js";
-export { mergeBackendHours, withOverlays } from "./chart/markers.js";
+export { blockNames, mergeBackendHours, withOverlays } from "./chart/markers.js";
 export { axisRange } from "./chart/patch-chart.js";
 export { finePeriod, patchFetch } from "./chart/period.js";
 export { energySources, gridStatIds } from "./energy-prefs.js";
@@ -78,3 +78,4 @@ export {
   timeWeightedMean,
   weightedMean,
 } from "./prices.js";
+export { patchStrategy } from "./registry.js";

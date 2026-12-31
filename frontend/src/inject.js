@@ -93,7 +93,7 @@ function injectGas(view, card) {
   const after = (cards) => {
     let idx = -1;
     cards.forEach((c, i) => {
-      if (c.type === "energy-gas-graph" || c.type === "energy-sources-table") idx = i;
+      if (["energy-gas-graph", "energy-resource-graph", "energy-sources-table"].includes(c.type)) idx = i;
     });
     return idx;
   };
@@ -119,7 +119,7 @@ function injectWater(view, card) {
   const after = (cards) => {
     let idx = -1;
     cards.forEach((c, i) => {
-      if (c.type === "energy-water-graph" || c.type === "energy-sources-table") idx = i;
+      if (["energy-water-graph", "energy-resource-graph", "energy-sources-table"].includes(c.type)) idx = i;
     });
     return idx;
   };
@@ -145,6 +145,15 @@ export const TARGETS = {
   "energy-overview-view-strategy": { key: "overview", inject: injectOverview },
   "gas-view-strategy": { key: "gas", inject: injectGas },
   "water-view-strategy": { key: "water", inject: injectWater },
+  // Home Assistant 2027.1 builds the Gas and Water tabs with one strategy and
+  // names the resource in its config.
+  "energy-resource-view-strategy": {
+    key: "resource",
+    resources: {
+      gas: { key: "gas", inject: injectGas },
+      water: { key: "water", inject: injectWater },
+    },
+  },
 };
 
 /** Add our cards to a generated Energy view. */

@@ -5,11 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.9.2b3] - 2026-12-31
 
 ### Changed
 
 - Internal: the source of the frontend module is split into files per subject (`frontend/src`) and built into the same single file as before. The texts of the cards are in one file per language, and the integration and the frontend module read the names of the price fields from one list. Nothing changes in how the graph and the cards work.
+
+### Fixed
+
+- Home Assistant 2027.1: the gas price graph on the Gas tab and the water costs card on the Water tab were missing, because these tabs are now built in a new way. Older versions keep working as before.
+- The names of the cheapest and most expensive block in the price graph are now above the prices, so the price line no longer runs through them. They stay inside the graph and do not overlap each other, also with a short block or on a phone.
+- The explanation of the option *Show the cheap and expensive hours card* said that the three options it depends on are above it, while one of them is below it. It now names them.
 
 ## [1.9.2b2] - 2026-12-31
 
