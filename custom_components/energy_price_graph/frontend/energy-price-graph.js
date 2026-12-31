@@ -881,7 +881,7 @@ function injectGas(view, card) {
   const after = (cards) => {
     let idx = -1;
     cards.forEach((c, i) => {
-      if (c.type === "energy-gas-graph" || c.type === "energy-sources-table") idx = i;
+      if (["energy-gas-graph", "energy-resource-graph", "energy-sources-table"].includes(c.type)) idx = i;
     });
     return idx;
   };
@@ -907,7 +907,7 @@ function injectWater(view, card) {
   const after = (cards) => {
     let idx = -1;
     cards.forEach((c, i) => {
-      if (c.type === "energy-water-graph" || c.type === "energy-sources-table") idx = i;
+      if (["energy-water-graph", "energy-resource-graph", "energy-sources-table"].includes(c.type)) idx = i;
     });
     return idx;
   };
@@ -933,6 +933,15 @@ const TARGETS = {
   "energy-overview-view-strategy": { key: "overview", inject: injectOverview },
   "gas-view-strategy": { key: "gas", inject: injectGas },
   "water-view-strategy": { key: "water", inject: injectWater },
+  // Home Assistant 2027.1 builds the Gas and Water tabs with one strategy and
+  // names the resource in its config.
+  "energy-resource-view-strategy": {
+    key: "resource",
+    resources: {
+      gas: { key: "gas", inject: injectGas },
+      water: { key: "water", inject: injectWater },
+    },
+  },
 };
 
 /** Add our cards to a generated Energy view. */
@@ -985,12 +994,14 @@ function patchStrategy(tag, ctor) {
   const original = ctor.generate;
   ctor.generate = async function (config, hass, ...rest) {
     const view = await original.call(this, config, hass, ...rest);
+    const tab = target.resources ? target.resources[config?.resource] : target;
+    if (!tab) return view; // a resource without a card of ours
     try {
-      await extendView(target, view, config, hass);
-      report(hass, "ok", target.key);
+      await extendView(tab, view, config, hass);
+      report(hass, "ok", tab.key);
     } catch (e) {
       console.error(TAG, "injection failed, dashboard left unchanged", e);
-      report(hass, "failed", target.key, e);
+      report(hass, "failed", tab.key, e);
     }
     return view;
   };
@@ -1414,6 +1425,34 @@ function runData(points, include) {
   return out;
 }
 
+const BLOCK_NAME_HEIGHT = 15; // px, one line of text of 12px
+
+/**
+ * Where the names of the blocks go: centred above the block, or against the
+ * side of the graph when the name would stick out there, and one row higher
+ * when it would overlap the name before it. `width` is the width of the plot
+ * in px. Returns { at, align, row } per block.
+ */
+function blockNames(blocks, x0, x1, width) {
+  const perPx = (x1 - x0) / (width > 0 ? width : 600);
+  const taken = [];
+  return blocks.map(({ from, to, text }) => {
+    const size = String(text || "").length * 6.5 * perPx; // average letter at 12px
+    let at = (from + to) / 2;
+    let align = "center";
+    let left = at - size / 2;
+    if (left < x0) {
+      [at, align, left] = [from, "left", from];
+    } else if (left + size > x1) {
+      [at, align, left] = [to, "right", to - size];
+    }
+    const gap = 8 * perPx;
+    const row = size && taken.some(([l, r]) => left < r + gap && left + size + gap > l) ? 1 : 0;
+    if (size) taken.push([left, left + size]);
+    return { at, align, row };
+  });
+}
+
 /**
  * Markers over the measured prices and the upcoming prices. With `range`
  * ({ start, end }, the visible part of the time axis) only the prices inside
@@ -1498,39 +1537,52 @@ function withOverlays(data, ov, style, now = Date.now(), range = null) {
     band("expensive", dear, c.warn || "#ffa600");
   }
   if (ov.hoursData?.block_count > 0 && medianStep(points) <= HOUR) {
-    // The cheapest and the most expensive block of consecutive hours: a
-    // thick line along the top with its name.
-    const top = yMax > 0 ? yMax : yMin;
-    const block = (id, startIso, color, text) => {
-      const run = blockSpan(startIso, ov.hoursData.block_count);
-      if (!run || run[1] <= x0 || run[0] >= x1) return;
-      const from = Math.max(run[0], x0);
+    // The cheapest and the most expensive block of consecutive hours: a thick
+    // line above the prices with its name on top, so no price line crosses it.
+    const height = yMax - yMin || Math.abs(yMax) * 0.1 || 0.01;
+    const level = yMax + height * 0.03;
+    const spans = [
+      ["cheapest", ov.hoursData.block_start, c.good || "#43a047"],
+      ["expensive", ov.hoursData.expensive_block_start, c.warn || "#ffa600"],
+    ]
+      .map(([id, startIso, color]) => ({ id, color, run: blockSpan(startIso, ov.hoursData.block_count) }))
+      .filter(({ run }) => run && run[1] > x0 && run[0] < x1)
+      .map((b) => ({ ...b, from: Math.max(b.run[0], x0), to: Math.min(b.run[1], x1), text: ov.blockLabels?.[b.id] || "" }));
+    const names = blockNames(spans, x0, x1, ov.plotWidth);
+    spans.forEach(({ id, color, from, to, text }, i) => {
+      const { at, align, row } = names[i];
+      const ends = [from, at, to].filter((t, n, all) => all.indexOf(t) === n);
       out.push({
         ...line(`block-${id}`, [], color, "solid", 3),
         z: 4,
-        // The name is drawn at the first point; a symbol of size 0 is needed
+        // The name is drawn at one of the points; a symbol of size 0 is needed
         // for the chart to draw a label at all.
         symbol: "circle",
         symbolSize: 0,
         showSymbol: true,
-        data: [
-          {
-            value: [from, top],
-            label: {
-              show: !!text,
-              formatter: String(text || ""),
-              position: "right",
-              offset: [2, 10],
-              color,
-              fontSize: 12,
-            },
-          },
-          [Math.min(run[1], x1), top],
-        ],
+        data: ends.map((t) =>
+          t !== at || !text
+            ? [t, level]
+            : {
+                value: [t, level],
+                label: {
+                  show: true,
+                  formatter: String(text),
+                  position: "top",
+                  distance: 4 + row * BLOCK_NAME_HEIGHT,
+                  align,
+                  color,
+                  fontSize: 12,
+                },
+              }
+        ),
       });
-    };
-    block("cheapest", ov.hoursData.block_start, c.good || "#43a047", ov.blockLabels?.cheapest);
-    block("expensive", ov.hoursData.expensive_block_start, c.warn || "#ffa600", ov.blockLabels?.expensive);
+    });
+    if (spans.some((b) => b.text)) {
+      // An invisible point that makes the axis leave room for the names.
+      const rows = 1 + Math.max(...names.map((n) => n.row));
+      out.push(line("block-room", [[x0, level + height * 0.09 * rows]], "transparent", "solid", 0));
+    }
   }
   if (hasNegative) {
     out.push(area("negative", points.map(([t, v]) => [t, Math.min(v, 0)]), c.bad || "#db4437"));
@@ -1935,7 +1987,7 @@ function patchChartBase(cls) {
           if (cfg?.[OVERLAY_KEY]) {
             const ov = cfg[OVERLAY_KEY];
             const hoursData = ov.backend ? backendHours(hass, () => refreshChart(this)) : null;
-            data = withOverlays(data, { ...ov, hoursData }, style, Date.now(), axisRange(this.options));
+            data = withOverlays(data, { ...ov, hoursData, plotWidth: this.clientWidth - 50 }, style, Date.now(), axisRange(this.options));
           }
           if (cfg?.[COMPARE_KEY]) data = compareFor(card, this, data, style);
           this.data = data;
@@ -4067,7 +4119,9 @@ export {
   helpPanel,
   cardTop,
   hourBars,
+  blockNames,
   blockSpan,
+  patchStrategy,
   runAverage,
   dayHours,
   hourlyPrices,
