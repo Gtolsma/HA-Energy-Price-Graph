@@ -2,9 +2,11 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
+  // Built from frontend/src.
+  { ignores: ["custom_components/energy_price_graph/frontend/"] },
   js.configs.recommended,
   {
-    files: ["custom_components/energy_price_graph/frontend/**/*.js"],
+    files: ["frontend/src/**/*.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",
@@ -26,7 +28,7 @@ export default [
     },
   },
   {
-    files: ["tests/js/**/*.mjs", "eslint.config.js"],
+    files: ["tests/js/**/*.mjs", "frontend/build.mjs", "eslint.config.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",

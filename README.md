@@ -303,9 +303,11 @@ pytest
 ruff check . && ruff format --check .
 
 npm ci
-npm test       # node --test, for the calculations in the frontend module
+npm test       # builds the frontend module, then node --test for its calculations
 npm run lint   # ESLint
 ```
+
+The source of the frontend module is in `frontend/src`, with the texts of the graph and the cards in `frontend/src/translations`. `npm run build` bundles it into `custom_components/energy_price_graph/frontend/energy-price-graph.js`, the one file the integration serves. Do not edit that file by hand, and commit it together with the source.
 
 The same checks run on GitHub for every push, together with hassfest and the HACS validation.
 

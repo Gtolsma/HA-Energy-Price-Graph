@@ -53,4 +53,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Builds the module from frontend/src first.
       - run: npm test
+      - name: Check that the built module is committed
+        run: git diff --exit-code -- custom_components/energy_price_graph/frontend
