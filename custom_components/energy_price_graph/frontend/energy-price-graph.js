@@ -40,6 +40,7 @@ const OPT = {
     : "straight",
   nowLine: params.get("now_line") !== "0",
   averageLine: params.get("average_line") === "1",
+  blockHours: Number(params.get("block")) || 0,
   cheapestHours: Number(params.get("cheapest")) || 0,
   expensiveHours: Number(params.get("expensive")) || 0,
   showHoursCard: params.get("hours_card") !== "0",
@@ -185,6 +186,7 @@ async function loadOptions(hass) {
   OPT.averageLine = !!o.show_average_line;
   OPT.cheapestHours = Math.max(0, Math.round(num(o.cheapest_hours)));
   OPT.expensiveHours = Math.max(0, Math.round(num(o.expensive_hours)));
+  OPT.blockHours = Math.max(0, Math.round(num(o.block_hours)));
   OPT.showHoursCard = o.show_hours_card !== false;
   OPT.highlightNegative = o.highlight_negative !== false;
   OPT.current = o.show_current !== false;
@@ -360,6 +362,20 @@ const LABELS = {
     needPicker: "Add the Energy date picker card to this dashboard to choose the period.",
     comparePrevious: "previous period",
     compareYear: "last year",
+    cheapBlock: "Cheapest block",
+    dearBlock: "Most expensive block",
+    help: "Explanation",
+    sumImportBetter: "You paid {p} less than the market.",
+    sumImportWorse: "You paid {p} more than the market.",
+    sumExportBetter: "You sold {p} above the market price.",
+    sumExportWorse: "You sold {p} below the market price.",
+    waterLess: "You used {p} less water than in the previous period.",
+    waterMore: "You used {p} more water than in the previous period.",
+    noPriceSensor: "No electricity price sensor in the Energy settings.",
+    noGasSensor: "No gas price sensor in the Energy settings.",
+    edKind: "Graph",
+    edTitle: "Title",
+    edKey: "Key of the Energy date picker (optional)",
   },
   nl: {
     title: "Stroomprijs", imp: "Inkoop", exp: "Teruglevering", now: "Huidige prijs",
@@ -374,7 +390,7 @@ const LABELS = {
     timingHelp: "Aandeel van je inkoop in het goedkoopste en het duurste kwart van de uren van elke dag. Bij gelijkmatig verbruik zijn beide ongeveer 25 %.",
     hoursTitle: "Goedkope en dure uren", cheapest: "Goedkoopste uren", expensive: "Duurste uren",
     tomorrow: "Morgen", noHours: "Nog geen prijzen voor vandaag",
-    noForecast: "De prijssensor geeft (nog) geen komende prijzen. Zie Forecast in de opties.",
+    noForecast: "De prijssensor geeft (nog) geen komende prijzen. Zie Voorspelling in de opties.",
     avgShort: "gem.",
     waterTitle: "Waterkosten",
     waterThis: "Deze periode",
@@ -391,6 +407,20 @@ const LABELS = {
     needPicker: "Voeg de kaart Energie-datumkiezer toe aan dit dashboard om de periode te kiezen.",
     comparePrevious: "vorige periode",
     compareYear: "vorig jaar",
+    cheapBlock: "Goedkoopste blok",
+    dearBlock: "Duurste blok",
+    help: "Uitleg",
+    sumImportBetter: "Je kocht {p} goedkoper in dan de markt.",
+    sumImportWorse: "Je kocht {p} duurder in dan de markt.",
+    sumExportBetter: "Je leverde {p} boven de marktprijs terug.",
+    sumExportWorse: "Je leverde {p} onder de marktprijs terug.",
+    waterLess: "Je verbruikte {p} minder water dan in de vorige periode.",
+    waterMore: "Je verbruikte {p} meer water dan in de vorige periode.",
+    noPriceSensor: "Geen prijssensor voor stroom in de Energie-instellingen.",
+    noGasSensor: "Geen prijssensor voor gas in de Energie-instellingen.",
+    edKind: "Grafiek",
+    edTitle: "Titel",
+    edKey: "Sleutel van de Energie-datumkiezer (optioneel)",
   },
   de: {
     title: "Strompreis", imp: "Bezug", exp: "Einspeisung", now: "Aktueller Preis",
@@ -405,7 +435,7 @@ const LABELS = {
     timingHelp: "Anteil deines Bezugs im günstigsten und im teuersten Viertel der Stunden jedes Tages. Bei gleichmäßigem Verbrauch sind beide etwa 25 %.",
     hoursTitle: "Günstige und teure Stunden", cheapest: "Günstigste Stunden", expensive: "Teuerste Stunden",
     tomorrow: "Morgen", noHours: "Noch keine Preise für heute",
-    noForecast: "Der Preissensor liefert (noch) keine kommenden Preise. Siehe Forecast in den Optionen.",
+    noForecast: "Der Preissensor liefert (noch) keine kommenden Preise. Siehe Prognose in den Optionen.",
     avgShort: "Ø",
     waterTitle: "Wasserkosten",
     waterThis: "Dieser Zeitraum",
@@ -422,6 +452,20 @@ const LABELS = {
     needPicker: "Füge diesem Dashboard die Karte Energie-Datumsauswahl hinzu, um den Zeitraum zu wählen.",
     comparePrevious: "Vorperiode",
     compareYear: "Vorjahr",
+    cheapBlock: "Günstigster Block",
+    dearBlock: "Teuerster Block",
+    help: "Erklärung",
+    sumImportBetter: "Du hast {p} günstiger eingekauft als der Markt.",
+    sumImportWorse: "Du hast {p} teurer eingekauft als der Markt.",
+    sumExportBetter: "Du hast {p} über dem Marktpreis eingespeist.",
+    sumExportWorse: "Du hast {p} unter dem Marktpreis eingespeist.",
+    waterLess: "Du hast {p} weniger Wasser verbraucht als im vorigen Zeitraum.",
+    waterMore: "Du hast {p} mehr Wasser verbraucht als im vorigen Zeitraum.",
+    noPriceSensor: "Kein Strompreissensor in den Energie-Einstellungen.",
+    noGasSensor: "Kein Gaspreissensor in den Energie-Einstellungen.",
+    edKind: "Diagramm",
+    edTitle: "Titel",
+    edKey: "Schlüssel der Energie-Datumsauswahl (optional)",
   },
   sv: {
     title: "Elpris", imp: "Import", exp: "Export", now: "Aktuellt pris",
@@ -436,7 +480,7 @@ const LABELS = {
     timingHelp: "Andel av din import under den billigaste och den dyraste fjärdedelen av dygnets timmar. Vid jämnt fördelad förbrukning är båda ungefär 25 %.",
     hoursTitle: "Billiga och dyra timmar", cheapest: "Billigaste timmarna", expensive: "Dyraste timmarna",
     tomorrow: "Imorgon", noHours: "Inga priser för idag än",
-    noForecast: "Prissensorn ger (ännu) inga kommande priser. Se Forecast i alternativen.",
+    noForecast: "Prissensorn ger (ännu) inga kommande priser. Se Prognos i alternativen.",
     avgShort: "snitt",
     waterTitle: "Vattenkostnad",
     waterThis: "Denna period",
@@ -453,6 +497,20 @@ const LABELS = {
     needPicker: "Lägg till kortet Energidatumväljare på den här instrumentpanelen för att välja period.",
     comparePrevious: "föregående period",
     compareYear: "förra året",
+    cheapBlock: "Billigaste blocket",
+    dearBlock: "Dyraste blocket",
+    help: "Förklaring",
+    sumImportBetter: "Du köpte {p} billigare än marknaden.",
+    sumImportWorse: "Du köpte {p} dyrare än marknaden.",
+    sumExportBetter: "Du sålde {p} över marknadspriset.",
+    sumExportWorse: "Du sålde {p} under marknadspriset.",
+    waterLess: "Du använde {p} mindre vatten än föregående period.",
+    waterMore: "Du använde {p} mer vatten än föregående period.",
+    noPriceSensor: "Ingen elprissensor i energiinställningarna.",
+    noGasSensor: "Ingen gasprissensor i energiinställningarna.",
+    edKind: "Graf",
+    edTitle: "Titel",
+    edKey: "Nyckel för energidatumväljaren (valfritt)",
   },
   da: {
     title: "Elpris", imp: "Import", exp: "Eksport", now: "Aktuel pris",
@@ -467,7 +525,7 @@ const LABELS = {
     timingHelp: "Andel af din import i den billigste og den dyreste fjerdedel af døgnets timer. Ved jævnt fordelt forbrug er begge cirka 25 %.",
     hoursTitle: "Billige og dyre timer", cheapest: "Billigste timer", expensive: "Dyreste timer",
     tomorrow: "I morgen", noHours: "Ingen priser for i dag endnu",
-    noForecast: "Prissensoren giver (endnu) ingen kommende priser. Se Forecast i indstillingerne.",
+    noForecast: "Prissensoren giver (endnu) ingen kommende priser. Se Prognose i indstillingerne.",
     avgShort: "gns.",
     waterTitle: "Vandomkostninger",
     waterThis: "Denne periode",
@@ -484,6 +542,20 @@ const LABELS = {
     needPicker: "Tilføj kortet Energi-datovælger til dette dashboard for at vælge perioden.",
     comparePrevious: "forrige periode",
     compareYear: "sidste år",
+    cheapBlock: "Billigste blok",
+    dearBlock: "Dyreste blok",
+    help: "Forklaring",
+    sumImportBetter: "Du købte {p} billigere end markedet.",
+    sumImportWorse: "Du købte {p} dyrere end markedet.",
+    sumExportBetter: "Du solgte {p} over markedsprisen.",
+    sumExportWorse: "Du solgte {p} under markedsprisen.",
+    waterLess: "Du brugte {p} mindre vand end i den forrige periode.",
+    waterMore: "Du brugte {p} mere vand end i den forrige periode.",
+    noPriceSensor: "Ingen elprissensor i energiindstillingerne.",
+    noGasSensor: "Ingen gasprissensor i energiindstillingerne.",
+    edKind: "Graf",
+    edTitle: "Titel",
+    edKey: "Nøgle til energi-datovælgeren (valgfrit)",
   },
   nb: {
     title: "Strømpris", imp: "Import", exp: "Eksport", now: "Nåværende pris",
@@ -498,7 +570,7 @@ const LABELS = {
     timingHelp: "Andel av importen din i den billigste og den dyreste fjerdedelen av døgnets timer. Ved jevnt fordelt forbruk er begge omtrent 25 %.",
     hoursTitle: "Billige og dyre timer", cheapest: "Billigste timer", expensive: "Dyreste timer",
     tomorrow: "I morgen", noHours: "Ingen priser for i dag ennå",
-    noForecast: "Prissensoren gir (ennå) ingen kommende priser. Se Forecast i innstillingene.",
+    noForecast: "Prissensoren gir (ennå) ingen kommende priser. Se Prognose i innstillingene.",
     avgShort: "snitt",
     waterTitle: "Vannkostnader",
     waterThis: "Denne perioden",
@@ -515,6 +587,20 @@ const LABELS = {
     needPicker: "Legg til kortet Energi-datovelger i dette dashbordet for å velge perioden.",
     comparePrevious: "forrige periode",
     compareYear: "i fjor",
+    cheapBlock: "Billigste blokk",
+    dearBlock: "Dyreste blokk",
+    help: "Forklaring",
+    sumImportBetter: "Du kjøpte {p} billigere enn markedet.",
+    sumImportWorse: "Du kjøpte {p} dyrere enn markedet.",
+    sumExportBetter: "Du solgte {p} over markedsprisen.",
+    sumExportWorse: "Du solgte {p} under markedsprisen.",
+    waterLess: "Du brukte {p} mindre vann enn i forrige periode.",
+    waterMore: "Du brukte {p} mer vann enn i forrige periode.",
+    noPriceSensor: "Ingen strømprissensor i energiinnstillingene.",
+    noGasSensor: "Ingen gassprissensor i energiinnstillingene.",
+    edKind: "Graf",
+    edTitle: "Tittel",
+    edKey: "Nøkkel for energi-datovelgeren (valgfritt)",
   },
 };
 
@@ -559,7 +645,7 @@ function hoursCard({ imp }, collectionKey, L) {
     collection_key: collectionKey,
     import_entity: imp || null,
     labels: L,
-    colors: { cheapest: c.good, expensive: c.warn },
+    colors: { cheapest: c.good, expensive: c.warn, price: c.import },
     hide_when_off: true,
   };
 }
@@ -833,7 +919,11 @@ async function extendView(target, view, config, hass) {
     injectAverage(view, averageCard(found, key, L));
   }
   // Injected after the average card at the same place, so it ends up above it.
-  if (target.key === "electricity" && OPT.showHoursCard && (OPT.cheapestHours > 0 || OPT.expensiveHours > 0)) {
+  if (
+    target.key === "electricity" &&
+    OPT.showHoursCard &&
+    (OPT.cheapestHours > 0 || OPT.expensiveHours > 0 || OPT.blockHours > 0)
+  ) {
     injectAverage(view, hoursCard(found, key, L));
   }
   // Summary tab: the gas graph goes first, so the electricity graph that is
@@ -2349,6 +2439,66 @@ function savings(r) {
   return { import: imp, export: exp, total };
 }
 
+/* Explanation behind an "i" button: a title attribute only shows on hover,
+ * which a phone does not have. */
+
+const INFO_ICON =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" ' +
+  'stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg>';
+
+const INFO_CSS = `
+  .top { display: flex; align-items: flex-start; }
+  .top .card-header { flex: 1; min-width: 0; }
+  .info { flex: none; width: 44px; height: 44px; margin: 10px 6px 0 0; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: var(--secondary-text-color); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .info:hover, .info[aria-expanded="true"] { color: var(--primary-text-color); }
+  .info:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .help { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--ha-border-radius-md, 8px);
+    background: var(--secondary-background-color, rgba(127,127,127,0.12)); }
+  .help dt { font-weight: var(--ha-font-weight-medium, 500); }
+  .help dd { margin: 0 0 8px; color: var(--secondary-text-color); }
+  .help dd:last-child { margin-bottom: 0; }
+  .summary { margin: 0 0 10px; color: var(--secondary-text-color); }`;
+
+/** Card header with the title and, when there is something to explain, the "i" button. */
+function cardTop(title, label, open, hasHelp) {
+  const button = hasHelp
+    ? `<button class="info" type="button" aria-label="${esc(label || "Explanation")}" aria-expanded="${open ? "true" : "false"}">${INFO_ICON}</button>`
+    : "";
+  if (!title && !button) return "";
+  return `<div class="top"><div class="card-header">${esc(title || "")}</div>${button}</div>`;
+}
+
+/** The explanation: [[term, text], ...]; entries without a text are left out. */
+function helpPanel(items) {
+  const rows = items.filter(([, text]) => text).map(([term, text]) => `<dt>${esc(term)}</dt><dd>${esc(text)}</dd>`);
+  return rows.length ? `<dl class="help">${rows.join("")}</dl>` : "";
+}
+
+/** Open and close the explanation of a card with its "i" button. */
+function wireInfo(card) {
+  const button = card.shadowRoot?.querySelector(".info");
+  if (!button) return;
+  button.addEventListener("click", () => {
+    card._helpOpen = !card._helpOpen;
+    card._render();
+    card.shadowRoot.querySelector(".info")?.focus();
+  });
+}
+
+/**
+ * One sentence on how a price compares with the market: `better` and `worse`
+ * are sentences with {p} for the percentage. Empty without a clear difference.
+ */
+function compareSentence(you, market, higherIsBetter, better, worse, format) {
+  if (you == null || market == null || !market || !better || !worse) return "";
+  const rel = (you - market) / Math.abs(market);
+  if (!Number.isFinite(rel) || Math.abs(rel) < 0.0005) return "";
+  const good = higherIsBetter ? rel > 0 : rel < 0;
+  return (good ? better : worse).replace("{p}", format(Math.abs(rel)));
+}
+
 class EnergyPriceAverageCard extends (globalThis.HTMLElement ?? class {}) {
   setConfig(config) {
     // Lovelace may call setConfig again on an existing card (for example when
@@ -2541,18 +2691,33 @@ class EnergyPriceAverageCard extends (globalThis.HTMLElement ?? class {}) {
 
   _total(amount, L) {
     return `
-      <div class="footer" title="${esc(L.savingsHelp)}">
+      <div class="footer">
         <span>${esc(L.result)}</span>
         <span class="value ${amount >= 0 ? "good" : "bad"}">${this._money(amount)}</span>
       </div>`;
   }
 
   _timing(timing, L) {
+    const share = (v) => `${Math.round(Math.min(Math.max(v, 0), 1) * 1000) / 10}%`;
     return `
-      <div class="footer" title="${esc(L.timingHelp)}">
-        <span>${esc(L.timing)}</span>
-        <span class="value">${this._pct(timing.cheap)} ${esc(L.cheapHours)}<span class="sep">·</span>${this._pct(timing.expensive)} ${esc(L.expensiveHours)}</span>
+      <div class="timing">
+        <div>${esc(L.timing)}</div>
+        <div class="tbar"><i class="cheap" style="width:${share(timing.cheap)}"></i><i class="dear" style="width:${share(timing.expensive)}"></i></div>
+        <div class="tlabels"><span>${this._pct(timing.cheap)} ${esc(L.cheapHours)}</span><span>${this._pct(timing.expensive)} ${esc(L.expensiveHours)}</span></div>
       </div>`;
+  }
+
+  /** One or two sentences that say what the figures below mean. */
+  _summary(r, L) {
+    const format = (v) =>
+      new Intl.NumberFormat(lang(this._hass), { style: "percent", maximumFractionDigits: 1 }).format(v);
+    const parts = [
+      compareSentence(r.importPaid, r.importMarket, false, L.sumImportBetter, L.sumImportWorse, format),
+      r.hasExport
+        ? compareSentence(r.exportPaid, r.exportMarket, true, L.sumExportBetter, L.sumExportWorse, format)
+        : "",
+    ].filter(Boolean);
+    return parts.length ? `<p class="summary">${esc(parts.join(" "))}</p>` : "";
   }
 
   _row(color, name, you, market, higherIsBetter, amount) {
@@ -2577,17 +2742,27 @@ class EnergyPriceAverageCard extends (globalThis.HTMLElement ?? class {}) {
     const r = this._result;
     const money = c.show_savings !== false;
     const marketHelp = r?.surcharged ? `${L.marketHelp}, ${L.surchargeHelp}` : L.marketHelp;
+    const showTotal = money && r?.savings?.total != null;
+    const help = r && this._helpOpen
+      ? helpPanel([
+          [L.you, L.youHelp],
+          [L.market, marketHelp],
+          [L.result, showTotal ? L.savingsHelp : ""],
+          [L.timing, r.timing ? L.timingHelp : ""],
+        ])
+      : "";
     const body = !r
       ? `<div class="loading">${this._waited >= 10 && L.needPicker ? esc(L.needPicker) : "…"}</div>`
       : `
+        ${help}${this._summary(r, L)}
         <div class="row head">
           <div></div>
-          <div class="you" title="${esc(L.youHelp)}">${esc(L.you)}</div>
-          <div class="market" title="${esc(marketHelp)}">${esc(L.market)}</div>
+          <div class="you">${esc(L.you)}</div>
+          <div class="market">${esc(L.market)}</div>
         </div>
         ${this._row(c.colors?.import, L.imp, r.importPaid, r.importMarket, false, money ? r.savings?.import : null)}
         ${r.hasExport ? this._row(c.colors?.export, L.exp, r.exportPaid, r.exportMarket, true, money ? r.savings?.export : null) : ""}
-        ${money && r.savings?.total != null ? this._total(r.savings.total, L) : ""}
+        ${showTotal ? this._total(r.savings.total, L) : ""}
         ${r.timing ? this._timing(r.timing, L) : ""}`;
     this.shadowRoot.innerHTML = `
       <style>
@@ -2600,7 +2775,6 @@ class EnergyPriceAverageCard extends (globalThis.HTMLElement ?? class {}) {
           gap: 8px; align-items: baseline; padding: 6px 0; }
         .row + .row { border-top: 1px solid var(--divider-color); }
         .head { font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); padding-top: 0; }
-        .head > div { cursor: help; }
         .name { display: flex; align-items: center; gap: 8px; min-width: 0; }
         .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
         .you { font-weight: var(--ha-font-weight-medium, 500); text-align: end; }
@@ -2611,13 +2785,23 @@ class EnergyPriceAverageCard extends (globalThis.HTMLElement ?? class {}) {
         .bad { color: var(--error-color, #db4437); }
         .loading { color: var(--secondary-text-color); }
         .footer { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
-          margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--divider-color); cursor: help; }
+          margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
         .footer .value { font-weight: var(--ha-font-weight-medium, 500); text-align: end; }
+        .timing { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
+        .tbar { display: flex; justify-content: space-between; height: 8px; margin: 8px 0 6px; border-radius: 4px;
+          overflow: hidden; background: var(--divider-color); }
+        .tbar .cheap { background: var(--success-color, #43a047); }
+        .tbar .dear { background: var(--warning-color, #ffa600); }
+        .tlabels { display: flex; justify-content: space-between; gap: 8px;
+          font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
+        .tlabels span:last-child { text-align: end; }
+        ${INFO_CSS}
       </style>
       <ha-card>
-        ${c.title ? `<div class="card-header">${esc(c.title)}</div>` : ""}
+        ${cardTop(c.title, L.help, this._helpOpen, !!r)}
         <div class="content">${body}</div>
       </ha-card>`;
+    wireInfo(this);
   }
 }
 
@@ -2692,6 +2876,43 @@ function dayHours(prices, cheapestCount, expensiveCount) {
   const dear = extremeHourSet(points, expensiveCount, true, cheap);
   const sorted = (set) => [...set].sort((a, b) => a - b);
   return { cheapest: sorted(cheap), expensive: sorted(dear) };
+}
+
+/**
+ * The hours of a day as bars for the hours card: the start, the price (null
+ * when unknown), whether it is one of the cheapest or the most expensive
+ * hours, and the height (0..1). The height runs from the lowest to the
+ * highest price of the day, with a floor so the cheapest hour stays visible.
+ * Stepping by an hour gives 23 or 25 bars on the days the clock changes.
+ */
+function hourBars(start, end, prices, hours) {
+  const cheap = new Set(hours?.cheapest || []);
+  const dear = new Set(hours?.expensive || []);
+  const bars = [];
+  for (let t = start; t < end; t += HOUR) {
+    const price = prices?.get(t);
+    bars.push({
+      t,
+      price: typeof price === "number" && Number.isFinite(price) ? price : null,
+      kind: cheap.has(t) ? "cheapest" : dear.has(t) ? "expensive" : null,
+      height: 0,
+    });
+  }
+  const known = bars.filter((b) => b.price != null).map((b) => b.price);
+  if (!known.length) return bars;
+  const min = Math.min(...known);
+  const range = Math.max(...known) - min;
+  for (const b of bars) {
+    if (b.price != null) b.height = range > 0 ? 0.15 + 0.85 * ((b.price - min) / range) : 0.6;
+  }
+  return bars;
+}
+
+/** [start, end] in ms of a block of `count` hours from an ISO start, or null. */
+function blockSpan(startIso, count) {
+  const start = startIso ? Date.parse(startIso) : NaN;
+  if (!Number.isFinite(start) || !(count > 0)) return null;
+  return [start, start + count * HOUR];
 }
 
 class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
@@ -2803,7 +3024,8 @@ class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
     // No hours yet (for example just after a restart): look again after a minute.
     const d = this._data;
     clearTimeout(this._again);
-    if (d && (d.cheapest_count > 0 || d.expensive_count > 0) && !(d.cheapest?.length || d.expensive?.length)) {
+    const wanted = d && (d.cheapest_count > 0 || d.expensive_count > 0 || d.block_count > 0);
+    if (wanted && !(d.cheapest?.length || d.expensive?.length || d.block_start)) {
       this._again = setTimeout(() => this._load(), 60000);
     }
   }
@@ -2894,11 +3116,17 @@ class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
     if (!this.shadowRoot || !this._config) return;
     const L = this._labels();
     const c = colors();
-    const col = { cheapest: this._config.colors?.cheapest || c.good, expensive: this._config.colors?.expensive || c.warn };
+    const col = {
+      cheapest: this._config.colors?.cheapest || c.good,
+      expensive: this._config.colors?.expensive || c.warn,
+      price: this._config.colors?.price || c.import,
+    };
     const d = this._data;
     const kinds = ["cheapest", "expensive"].filter((k) => d && d[`${k}_count`] > 0);
-    // On the Energy dashboard the card disappears when both sliders are 0.
-    this.style.display = !kinds.length && this._config.hide_when_off && this._data !== undefined ? "none" : "";
+    const blockOn = !!d && d.block_count > 0;
+    // On the Energy dashboard the card disappears when everything is off.
+    const off = !kinds.length && !blockOn;
+    this.style.display = off && this._config.hide_when_off && this._data !== undefined ? "none" : "";
     const now = Date.now();
     const today = localMidnight(now);
     const start = this._day ?? today;
@@ -2906,29 +3134,61 @@ class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
     const isToday = start === today;
     const prices = this._prices(start, end);
     const hours = this._hoursOf(d, start, end, prices);
-    this._shown = { start, end, prices, hours: { cheapest: new Set(hours.cheapest), expensive: new Set(hours.expensive) } };
+    const bars = hourBars(start, end, prices, hours);
+    this._shown = { start, end, bars };
     const span = end - start;
     const pos = (t) => `${((Math.min(Math.max(t, start), end) - start) / span) * 100}%`;
+    const entity = this._config?.import_entity;
+    const hasPrices = bars.some((b) => b.price != null);
+    const anyHours = kinds.some((k) => hours[k].length);
+    // The cheapest and the most expensive block still to come (today's view only).
+    const blocks = isToday && blockOn
+      ? [
+          ["cheapest", L.cheapBlock, blockSpan(d.block_start, d.block_count), d.block_average],
+          ["expensive", L.dearBlock, blockSpan(d.expensive_block_start, d.block_count), d.expensive_block_average],
+        ].filter(([, , run]) => run)
+      : [];
     let body;
-    if (!d || !kinds.length) {
+    if (!d || off) {
       body = `<div class="muted">${esc(L.noHours)}</div>`;
     } else {
-      const rows = kinds.map((k) => {
-        const runs = hourRuns(hours[k]);
-        const blocks = runs
-          .map((r) => `<i style="left:${pos(r[0])};width:calc(${pos(r[1])} - ${pos(r[0])});background:${esc(col[k])}"></i>`)
-          .join("");
-        const entity = this._config?.import_entity;
-        const spans = runs
-          .map((r) => {
-            const avg = entity ? runAverage(prices, r) : null;
-            return avg == null ? this._span(r) : `${this._span(r)} (${L.avgShort || "avg."} ${this._price(entity, avg)})`;
-          })
-          .join(", ");
-        return `
-          <div class="label"><span>${esc(L[k])}</span><span class="muted spans">${esc(spans)}</span></div>
-          <div class="bar" data-k="${k}">${blocks}<em class="hl"></em>${isToday ? `<b style="left:${pos(now)}"></b>` : ""}</div>`;
-      });
+      const caption = isToday
+        ? ""
+        : `<div class="muted day">${esc(
+            new Intl.DateTimeFormat(lang(this._hass), { weekday: "long", day: "numeric", month: "long" }).format(new Date(start))
+          )}</div>`;
+      const strip = bars
+        .map((b) => {
+          const past = isToday && b.t + HOUR <= now;
+          const color = b.kind ? col[b.kind] : col.price;
+          const height = b.price == null ? 4 : Math.round(b.height * 100);
+          return `<i style="height:${height}%;background:${esc(b.price == null ? "var(--divider-color)" : color)}${past && !b.kind ? ";opacity:.45" : ""}"></i>`;
+        })
+        .join("");
+      const track = blocks
+        .map(([k, , run]) => `<i style="left:${pos(run[0])};width:calc(${pos(run[1])} - ${pos(run[0])});background:${esc(col[k])}"></i>`)
+        .join("");
+      const axis = [0, 6, 12, 18, 24]
+        .map((h) => `<span>${esc(h === 24 ? this._end(end) : this._time(start + (h / 24) * span))}</span>`)
+        .join("");
+      const rows = kinds
+        .map((k) => {
+          const spans = hourRuns(hours[k])
+            .map((r) => {
+              const avg = entity ? runAverage(prices, r) : null;
+              return avg == null ? this._span(r) : `${this._span(r)} (${L.avgShort || "avg."} ${this._price(entity, avg)})`;
+            })
+            .join(", ");
+          return `<div class="label"><span class="name"><span class="dot" style="background:${esc(col[k])}"></span>${esc(L[k])}</span><span class="muted spans">${esc(spans || "—")}</span></div>`;
+        })
+        .join("");
+      const blockRows = blocks
+        .map(([k, name, run, avg]) => {
+          const when = `${run[0] >= end ? `${L.tomorrow} ` : ""}${this._span(run)}`;
+          const price = entity && typeof avg === "number" ? ` (${L.avgShort || "avg."} ${this._price(entity, avg)})` : "";
+          return `<div class="label"><span class="name"><span class="sq" style="background:${esc(col[k])}"></span>${esc(name)}</span><span class="muted spans">${esc(when + price)}</span></div>`;
+        })
+        .join("");
       const tomorrow = isToday
         ? kinds
             .map((k) => {
@@ -2939,18 +3199,14 @@ class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
             })
             .filter(Boolean)
         : [];
-      const anyShown = kinds.some((k) => hours[k].length);
-      const axis = [0, 6, 12, 18, 24]
-        .map((h) => `<span>${esc(h === 24 ? this._end(end) : this._time(start + (h / 24) * span))}</span>`)
-        .join("");
-      const caption = isToday
-        ? ""
-        : `<div class="muted day">${esc(
-            new Intl.DateTimeFormat(lang(this._hass), { weekday: "long", day: "numeric", month: "long" }).format(new Date(start))
-          )}</div>`;
-      body = anyShown
-        ? `${caption}${rows.join("")}<div class="axis">${axis}</div>`
-        : `${caption}<div class="muted">${esc(isToday && d.reason && L.noForecast ? L.noForecast : L.noHours)}</div>`;
+      const message = `<div class="muted">${esc(isToday && d.reason && L.noForecast ? L.noForecast : L.noHours)}</div>`;
+      body = hasPrices || anyHours
+        ? `${caption}
+          <div class="strip">${strip}${isToday ? `<b style="left:${pos(now)}"></b>` : ""}<em class="hl"></em></div>
+          ${track ? `<div class="track">${track}</div>` : ""}
+          <div class="axis">${axis}</div>
+          ${rows}${blockRows}${!anyHours && kinds.length && !blockRows ? message : ""}`
+        : `${caption}${message}`;
       if (tomorrow.length) {
         body += `<div class="tomorrow"><div class="muted">${esc(L.tomorrow)}</div><div class="items">${tomorrow.join("")}</div></div>`;
       }
@@ -2964,24 +3220,27 @@ class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
           color: var(--ha-card-header-color, var(--primary-text-color)); }
         .content { padding: 12px 16px 16px; position: relative; }
         .day { margin-bottom: 6px; text-transform: capitalize; }
-        .label { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 6px; }
-        .spans { text-align: right; }
-        .label + .bar, .bar { margin-bottom: 10px; }
-        .bar { position: relative; height: 24px; border-radius: 6px; overflow: hidden; touch-action: pan-y;
-          background: var(--secondary-background-color, rgba(127,127,127,0.15)); }
-        .bar i { position: absolute; top: 0; bottom: 0; }
-        .bar b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px;
+        .strip { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 72px;
+          touch-action: pan-y; }
+        .strip i { flex: 1; min-width: 0; min-height: 3px; border-radius: 2px 2px 0 0; }
+        .strip b { position: absolute; top: -4px; bottom: 0; width: 2px; margin-left: -1px;
           background: var(--primary-text-color); pointer-events: none; }
         .hl { position: absolute; top: 0; bottom: 0; display: none; pointer-events: none;
-          background: rgba(255,255,255,0.25); }
+          background: rgba(127,127,127,0.25); }
+        .track { position: relative; height: 4px; margin-top: 3px; }
+        .track i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
         .axis { display: flex; justify-content: space-between; color: var(--secondary-text-color);
-          font-size: var(--ha-font-size-s, 12px); }
+          font-size: var(--ha-font-size-s, 12px); margin: 4px 0 8px; }
+        .label { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; }
+        .name { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .spans { text-align: right; }
         .muted { color: var(--secondary-text-color); }
         .tomorrow { display: flex; gap: 16px; align-items: baseline; margin-top: 10px;
           padding-top: 10px; border-top: 1px solid var(--divider-color); }
         .items { flex: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
         .items > span { display: inline-flex; align-items: center; gap: 6px; }
         .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+        .sq { width: 12px; height: 4px; border-radius: 2px; flex: none; }
         .tip { position: absolute; display: none; z-index: 1; pointer-events: none; white-space: nowrap;
           padding: 6px 10px; border-radius: 8px; font-size: var(--ha-font-size-s, 12px); line-height: 16px;
           background: var(--card-background-color, #1c1c1c); color: var(--primary-text-color);
@@ -2995,52 +3254,47 @@ class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
     this._wire(col);
   }
 
-  /** Show the price of the hour under the pointer when hovering over a coloured block. */
+  /** Show the time and the price of the hour under the pointer (or the finger). */
   _wire(col) {
     const root = this.shadowRoot;
     const tip = root.querySelector(".tip");
     const host = root.querySelector(".content");
-    const { start, end, prices, hours } = this._shown;
+    const strip = root.querySelector(".strip");
+    if (!strip || !tip) return;
+    const hl = strip.querySelector(".hl");
+    const { bars } = this._shown;
     const entity = this._config?.import_entity;
-    const span = end - start;
-    const bars = [...root.querySelectorAll(".bar")];
-    bars.forEach((bar) => {
-      const hl = bar.querySelector(".hl");
-      const hide = () => {
-        tip.style.display = "none";
-        hl.style.display = "none";
-        this._hovering = false;
-      };
-      const show = (ev) => {
-        const rect = bar.getBoundingClientRect();
-        if (!rect.width) return;
-        const ratio = Math.min(Math.max((ev.clientX - rect.left) / rect.width, 0), 0.9999);
-        const hour = Math.floor((start + ratio * span) / HOUR) * HOUR;
-        const kind = bar.dataset.k;
-        if (!hours[kind].has(hour)) return hide();
-        this._hovering = true;
-        hl.style.left = `${((hour - start) / span) * 100}%`;
-        hl.style.width = `${(HOUR / span) * 100}%`;
-        hl.style.display = "block";
-        const price = prices.get(hour);
-        tip.innerHTML =
-          `<span class="dot" style="display:inline-block;background:${esc(col[kind])};margin-right:6px"></span>` +
-          `<b>${esc(this._time(hour))} – ${esc(this._end(hour + HOUR))}</b>` +
-          (price == null || !entity ? "" : ` · ${esc(this._price(entity, price))}`);
-        tip.style.display = "block";
-        const box = host.getBoundingClientRect();
-        const half = tip.offsetWidth / 2;
-        const x = Math.min(Math.max(ev.clientX - box.left, half), Math.max(half, box.width - half));
-        tip.style.left = `${x - half}px`;
-        // Below the bars (over the time axis), so the time ranges above them stay readable.
-        const last = bars[bars.length - 1].getBoundingClientRect();
-        tip.style.top = `${last.bottom - box.top + 4}px`;
-      };
-      bar.addEventListener("pointermove", show);
-      bar.addEventListener("pointerdown", show);
-      bar.addEventListener("pointerleave", hide);
-      bar.addEventListener("pointercancel", hide);
-    });
+    const hide = () => {
+      tip.style.display = "none";
+      hl.style.display = "none";
+      this._hovering = false;
+    };
+    const show = (ev) => {
+      const rect = strip.getBoundingClientRect();
+      if (!rect.width || !bars.length) return;
+      const ratio = Math.min(Math.max((ev.clientX - rect.left) / rect.width, 0), 0.9999);
+      const index = Math.floor(ratio * bars.length);
+      const bar = bars[index];
+      this._hovering = true;
+      hl.style.left = `${(index / bars.length) * 100}%`;
+      hl.style.width = `${100 / bars.length}%`;
+      hl.style.display = "block";
+      tip.innerHTML =
+        `<span class="dot" style="display:inline-block;background:${esc(bar.kind ? col[bar.kind] : col.price)};margin-right:6px"></span>` +
+        `<b>${esc(this._time(bar.t))} – ${esc(this._end(bar.t + HOUR))}</b>` +
+        (bar.price == null || !entity ? "" : ` · ${esc(this._price(entity, bar.price))}`);
+      tip.style.display = "block";
+      const box = host.getBoundingClientRect();
+      const half = tip.offsetWidth / 2;
+      const x = Math.min(Math.max(ev.clientX - box.left, half), Math.max(half, box.width - half));
+      tip.style.left = `${x - half}px`;
+      // Just below the bars, over the time axis.
+      tip.style.top = `${rect.bottom - box.top + 4}px`;
+    };
+    strip.addEventListener("pointermove", show);
+    strip.addEventListener("pointerdown", show);
+    strip.addEventListener("pointerleave", hide);
+    strip.addEventListener("pointercancel", hide);
   }
 }
 
@@ -3379,11 +3633,30 @@ class EnergyPriceWaterCard extends (globalThis.HTMLElement ?? class {}) {
       </div>`;
   }
 
-  _footer(name, value, help) {
+  _footer(name, value) {
     return `
-      <div class="footer"${help ? ` title="${esc(help)}"` : ""}>
+      <div class="footer">
         <span>${esc(name)}</span><span class="value">${this._cost(value)}</span>
       </div>`;
+  }
+
+  /** Bars that compare the consumption with the previous period. */
+  _bars(now, before) {
+    if (!(now > 0) || !(before > 0)) return "";
+    const max = Math.max(now, before);
+    const width = (v) => `${Math.round((v / max) * 1000) / 10}%`;
+    return `
+      <div class="bars" aria-hidden="true">
+        <div class="wbar"><i class="now" style="width:${width(now)}"></i></div>
+        <div class="wbar"><i style="width:${width(before)}"></i></div>
+      </div>`;
+  }
+
+  _summary(now, before, L) {
+    const format = (v) =>
+      new Intl.NumberFormat(lang(this._hass), { style: "percent", maximumFractionDigits: 1 }).format(v);
+    const text = compareSentence(now, before, false, L.waterLess, L.waterMore, format);
+    return text ? `<p class="summary">${esc(text)}</p>` : "";
   }
 
   _render() {
@@ -3392,6 +3665,7 @@ class EnergyPriceWaterCard extends (globalThis.HTMLElement ?? class {}) {
     const L = c.labels || {};
     const r = this._result;
     let body;
+    let hasHelp = false;
     if (!r) {
       body = `<div class="loading">${this._waited >= 10 && L.needPicker ? esc(L.needPicker) : "…"}</div>`;
     } else if (!r.sources) {
@@ -3402,17 +3676,21 @@ class EnergyPriceWaterCard extends (globalThis.HTMLElement ?? class {}) {
       const [now, before] = this._names(r, L);
       const cur = r.current;
       const prev = r.previous;
+      hasHelp = r.outlook != null && !!L.waterExpectedHelp;
       body = `
+        ${hasHelp && this._helpOpen ? helpPanel([[L.waterExpected, L.waterExpectedHelp]]) : ""}
+        ${this._summary(cur.volume, prev.volume, L)}
         <div class="row head">
           <div></div><div class="you">${esc(now)}</div><div class="market">${esc(before)}</div>
         </div>
         ${r.partial && L.waterSameDays ? `<div class="note">${esc(L.waterSameDays)}</div>` : ""}
         ${this._row(L.waterUse, cur.volume, prev.volume, (v) => this._volume(v))}
+        ${this._bars(cur.volume, prev.volume)}
         ${this._row(L.waterPrice, cur.price, prev.price, (v) => this._price(v))}
         ${this._row(L.waterCosts, cur.cost, prev.cost, (v) => this._cost(v), true)}
         ${cur.cost == null ? `<div class="loading">${esc(L.waterNoPrice)}</div>` : ""}
         ${r.perDay != null ? this._footer(L.waterPerDay, r.perDay) : ""}
-        ${r.outlook != null ? this._footer(L.waterExpected, r.outlook, L.waterExpectedHelp) : ""}`;
+        ${r.outlook != null ? this._footer(L.waterExpected, r.outlook) : ""}`;
     }
     this.shadowRoot.innerHTML = `
       <style>
@@ -3436,13 +3714,19 @@ class EnergyPriceWaterCard extends (globalThis.HTMLElement ?? class {}) {
         .note { color: var(--secondary-text-color); font-size: var(--ha-font-size-s, 12px); padding-bottom: 4px; }
         .footer { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
           margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
-        .footer[title] { cursor: help; }
         .footer .value { font-weight: var(--ha-font-weight-medium, 500); text-align: end; }
+        .bars { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 8px; }
+        .bars + .row { border-top: 1px solid var(--divider-color); }
+        .wbar { height: 6px; border-radius: 3px; background: var(--divider-color); overflow: hidden; }
+        .wbar i { display: block; height: 100%; border-radius: 3px; background: var(--secondary-text-color); }
+        .wbar i.now { background: var(--energy-water-color, #00bcd4); }
+        ${INFO_CSS}
       </style>
       <ha-card>
-        ${c.title ? `<div class="card-header">${esc(c.title)}</div>` : ""}
+        ${cardTop(c.title, L.help, this._helpOpen, hasHelp)}
         <div class="content">${body}</div>
       </ha-card>`;
+    wireInfo(this);
   }
 }
 
@@ -3639,6 +3923,11 @@ export {
   forecastScale,
   gridStatIds,
   hourRuns,
+  compareSentence,
+  helpPanel,
+  cardTop,
+  hourBars,
+  blockSpan,
   runAverage,
   dayHours,
   hourlyPrices,
