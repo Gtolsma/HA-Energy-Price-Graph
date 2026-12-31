@@ -23,6 +23,7 @@ import {
   finePeriod,
   forecastPoints,
   forecastScale,
+  energySources,
   gridStatIds,
   hourRuns,
   hourlyPrices,
@@ -43,6 +44,7 @@ import {
   timingShares,
   waterPeriod,
   waterSources,
+  weightedMean,
   withForecast,
   withOverlays,
   axisRange,
@@ -1014,5 +1016,60 @@ describe("cardPeriod", () => {
     assert.equal(cardPeriod({}, at(local(2026, 11, 3), local(2026, 11, 3, 23))), "hour");
     assert.equal(cardPeriod({}, at(local(2026, 10, 26), local(2026, 11, 1, 23))), "day");
     assert.equal(cardPeriod({ _config: { period: "auto" } }, at(local(2026, 1, 1), local(2026, 12, 31, 23))), "month");
+  });
+});
+
+describe("energy sources of Home Assistant 2027.1", () => {
+  const prefs = {
+    sources: [
+      {
+        type: "meter",
+        resource: "electricity",
+        stat_energy_from: "sensor.in",
+        stat_energy_to: "sensor.out",
+        stat_cost: "sensor.in_cost",
+        entity_energy_price: "sensor.price",
+        number_energy_price_export: 0.07,
+      },
+      { type: "production", resource: "electricity", stat_energy_from: "sensor.solar" },
+      { type: "meter", resource: "gas", stat_energy_from: "sensor.gas", entity_energy_price: "sensor.gas_price" },
+      { type: "meter", resource: "water", stat_energy_from: "sensor.water", number_energy_price: 1.3 },
+    ],
+  };
+
+  it("gives each source its kind", () => {
+    assert.deepEqual(energySources(prefs).map((s) => s.kind), ["grid", "production", "gas", "water"]);
+    assert.deepEqual(energySources({ energy_sources: [{ type: "grid" }] }).map((s) => s.kind), ["grid"]);
+    assert.deepEqual(energySources(null), []);
+  });
+
+  it("finds the grid statistics and the fixed price", () => {
+    const out = gridStatIds(prefs, { cost_sensors: { "sensor.out": "sensor.out_comp" } });
+    assert.deepEqual(out.from, [{ energy: "sensor.in", cost: "sensor.in_cost" }]);
+    assert.deepEqual(out.to, [{ energy: "sensor.out", cost: "sensor.out_comp" }]);
+    assert.equal(out.fixedExport, 0.07);
+  });
+
+  it("finds the water source", () => {
+    assert.deepEqual(waterSources(prefs, null), [
+      { energy: "sensor.water", cost: null, fixed: 1.3, priceEntity: null },
+    ]);
+  });
+});
+
+describe("weightedMean", () => {
+  const DAY = 86400000;
+  it("counts a row by how long it lasts", () => {
+    const rows = [
+      { start: 0, end: 30 * DAY, mean: 0.2 },
+      { start: 30 * DAY, end: 31 * DAY, mean: 0.5 },
+    ];
+    assert.ok(Math.abs(weightedMean(rows) - (0.2 * 30 + 0.5) / 31) < 1e-12);
+  });
+  it("is a plain average for rows of the same length or without an end", () => {
+    assert.equal(weightedMean([{ start: 0, end: 10, mean: 1 }, { start: 10, end: 20, mean: 3 }]), 2);
+    assert.equal(weightedMean([{ start: 0, mean: 1 }, { start: 10, mean: 3 }]), 2);
+    assert.equal(weightedMean([]), null);
+    assert.equal(weightedMean([{ start: 0, end: 10, mean: null }]), null);
   });
 });

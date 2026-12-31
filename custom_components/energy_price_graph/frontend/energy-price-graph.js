@@ -143,6 +143,24 @@ function localMidnight(ts = Date.now()) {
 }
 
 /**
+ * The energy sources of the energy preferences as [{ kind, src }], with kind
+ * "grid", "gas", "water", ... Home Assistant 2027.1 stores them as "sources"
+ * with a resource and a role ("meter", "production", ...) instead of as
+ * "energy_sources" with a type; the fields of a source are the same.
+ */
+function energySources(prefs) {
+  if (!prefs) return [];
+  if (!Array.isArray(prefs.sources)) {
+    return (prefs.energy_sources || []).map((src) => ({ kind: src?.type, src }));
+  }
+  return prefs.sources.map((src) => {
+    let kind = src?.type;
+    if (kind === "meter") kind = src.resource === "electricity" ? "grid" : src.resource;
+    return { kind, src };
+  });
+}
+
+/**
  * Read the current options from the integration. Called every time the
  * Energy dashboard builds its views, so option changes apply the next time
  * the dashboard is opened, without a browser refresh.
@@ -252,7 +270,7 @@ async function checkActive() {
   if (!hass?.callWS) return;
   try {
     const prefs = await hass.callWS({ type: "energy/get_prefs" });
-    if (!(prefs?.energy_sources || []).some((s) => s.type === "grid")) return;
+    if (!energySources(prefs).some((s) => s.kind === "grid")) return;
   } catch (e) {
     return;
   }
@@ -261,8 +279,9 @@ async function checkActive() {
 
 /**
  * Find the price sensors (import + export) in the energy preferences.
- * Supports the current schema (entity_energy_price[_export] on the grid
- * source) and the older one (flow_from / flow_to).
+ * Supports the sources of Home Assistant 2027.1, the schema before that
+ * (entity_energy_price[_export] on the grid source) and the older one
+ * (flow_from / flow_to).
  */
 async function findPriceEntities(hass) {
   let imp = OPT.entity;
@@ -271,9 +290,9 @@ async function findPriceEntities(hass) {
   if (!imp || (!exp && OPT.showExport) || (!gas && OPT.gas)) {
     try {
       const prefs = await hass.callWS({ type: "energy/get_prefs" });
-      for (const src of prefs?.energy_sources || []) {
-        if (src.type === "gas") gas = gas || src.entity_energy_price || null;
-        if (src.type !== "grid") continue;
+      for (const { kind, src } of energySources(prefs)) {
+        if (kind === "gas") gas = gas || src.entity_energy_price || null;
+        if (kind !== "grid") continue;
         // current schema
         imp = imp || src.entity_energy_price || null;
         exp = exp || src.entity_energy_price_export || null;
@@ -2158,16 +2177,16 @@ function gridStatIds(prefs, info) {
   const fixed = (key, v) => {
     if (typeof v === "number" && out[key] == null) out[key] = v;
   };
-  for (const src of prefs?.energy_sources || []) {
-    if (src.type !== "grid") continue;
+  for (const { kind, src } of energySources(prefs)) {
+    if (kind !== "grid") continue;
     fixed("fixedImport", src.number_energy_price);
     fixed("fixedExport", src.number_energy_price_export);
     for (const f of src.flow_from || []) fixed("fixedImport", f.number_energy_price);
     for (const f of src.flow_to || []) fixed("fixedExport", f.number_energy_price);
   }
   const cost = info?.cost_sensors || {};
-  for (const src of prefs?.energy_sources || []) {
-    if (src.type !== "grid") continue;
+  for (const { kind, src } of energySources(prefs)) {
+    if (kind !== "grid") continue;
     // current schema
     if (src.stat_energy_from) {
       out.from.push({ energy: src.stat_energy_from, cost: src.stat_cost || cost[src.stat_energy_from] });
@@ -2235,11 +2254,27 @@ async function marketAverages(hass, start, end, ids) {
     types: ["mean"],
   });
   const out = {};
-  for (const id of wanted) {
-    const vals = (res?.[id] || []).map((s) => s.mean).filter((v) => typeof v === "number");
-    out[id] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-  }
+  for (const id of wanted) out[id] = weightedMean(res?.[id]);
   return out;
+}
+
+/**
+ * Average of the "mean" of statistic rows, weighted by how long each row
+ * lasts. Daily and monthly rows differ in length (a month that has only just
+ * started, 28 or 31 days), so a plain average would count a short row as
+ * much as a long one. Rows without an end count equally.
+ */
+function weightedMean(rows) {
+  let sum = 0;
+  let total = 0;
+  for (const r of rows || []) {
+    if (typeof r?.mean !== "number") continue;
+    const length = toMs(r.end) - toMs(r.start);
+    const w = Number.isFinite(length) && length > 0 ? length : 1;
+    sum += r.mean * w;
+    total += w;
+  }
+  return total > 0 ? sum / total : null;
 }
 
 /**
@@ -2373,7 +2408,9 @@ class EnergyPriceAverageCard extends (globalThis.HTMLElement ?? class {}) {
       clearTimeout(this._retry);
       this._waited = (this._waited || 0) + 1;
       if (this._waited === 10) this._render();
-      this._retry = setTimeout(() => this._subscribe(), 500);
+      // Twice a second at first; a dashboard without a date picker is only
+      // looked at again every ten seconds after that.
+      this._retry = setTimeout(() => this._subscribe(), this._waited < 20 ? 500 : 10000);
       return;
     }
     this._waited = 0;
@@ -3038,8 +3075,8 @@ function waterUnit(hass) {
 function waterSources(prefs, info) {
   const costs = info?.cost_sensors || {};
   const out = [];
-  for (const src of prefs?.energy_sources || []) {
-    if (src.type !== "water" || !src.stat_energy_from) continue;
+  for (const { kind, src } of energySources(prefs)) {
+    if (kind !== "water" || !src.stat_energy_from) continue;
     out.push({
       energy: src.stat_energy_from,
       cost: src.stat_cost || costs[src.stat_energy_from] || null,
@@ -3180,7 +3217,9 @@ class EnergyPriceWaterCard extends (globalThis.HTMLElement ?? class {}) {
       clearTimeout(this._retry);
       this._waited = (this._waited || 0) + 1;
       if (this._waited === 10) this._render();
-      this._retry = setTimeout(() => this._subscribe(), 500);
+      // Twice a second at first; a dashboard without a date picker is only
+      // looked at again every ten seconds after that.
+      this._retry = setTimeout(() => this._subscribe(), this._waited < 20 ? 500 : 10000);
       return;
     }
     this._waited = 0;
@@ -3612,6 +3651,8 @@ export {
   savings,
   timeWeightedMean,
   timingShares,
+  weightedMean,
+  energySources,
   withForecast,
   withOverlays,
   axisRange,
