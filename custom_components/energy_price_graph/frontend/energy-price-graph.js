@@ -616,6 +616,36 @@ function labels(hass) {
   };
 }
 
+/**
+ * The form of the visual editor of a card on an own dashboard (the "Add
+ * card" dialog). Needs a frontend with getConfigForm (2023.9 and newer);
+ * older ones keep showing the YAML editor.
+ */
+function editorForm(withKind) {
+  const L = labels(globalThis.document?.querySelector?.("home-assistant")?.hass);
+  const names = { kind: L.edKind, title: L.edTitle, collection_key: L.edKey };
+  const kind = {
+    name: "kind",
+    selector: {
+      select: {
+        mode: "dropdown",
+        options: [
+          { value: "electricity", label: L.title },
+          { value: "gas", label: L.gasTitle },
+        ],
+      },
+    },
+  };
+  return {
+    schema: [
+      ...(withKind ? [kind] : []),
+      { name: "title", selector: { text: {} } },
+      { name: "collection_key", selector: { text: {} } },
+    ],
+    computeLabel: (field) => names[field.name] || field.name,
+  };
+}
+
 const AVG_CARD = "energy-price-average-card";
 
 function averageCard({ imp, exp }, collectionKey, L) {
@@ -707,7 +737,7 @@ function forecastEntity(chosen, priceEntity) {
 }
 
 /** Settings shared by the electricity and gas price graphs. */
-function graphCard(title, entities, forecasts, collectionKey, L, hours) {
+function graphCard(title, entities, forecasts, collectionKey, L, hours, overlay = {}) {
   const fine = OPT.period === "auto_fine";
   const c = colors();
   return {
@@ -749,6 +779,7 @@ function graphCard(title, entities, forecasts, collectionKey, L, hours) {
       expensive: hours.expensive,
       negative: OPT.highlightNegative,
       colors: { good: c.good, warn: c.warn, bad: c.bad, muted: c.muted },
+      ...overlay,
     },
     grid_options: { columns: "full" },
   };
@@ -770,10 +801,17 @@ function priceCard({ imp, exp }, collectionKey, L) {
     const f = forecastEntity(OPT.forecastExport, exp);
     if (f) forecasts.push({ entity: f, reference: exp, name: `${L.exp} (${L.forecast})`, color: c.export });
   }
-  return graphCard(L.title, entities, forecasts, collectionKey, L, {
-    cheapest: OPT.cheapestHours,
-    expensive: OPT.expensiveHours,
-  });
+  return graphCard(
+    L.title,
+    entities,
+    forecasts,
+    collectionKey,
+    L,
+    { cheapest: OPT.cheapestHours, expensive: OPT.expensiveHours },
+    // The hours of today and tomorrow come from the integration, so the graph
+    // marks the same hours as the sensors, and it shows the blocks.
+    { backend: true, blockLabels: { cheapest: L.cheapBlock, expensive: L.dearBlock } }
+  );
 }
 
 function gasCard(gas, collectionKey, L) {
@@ -1227,6 +1265,49 @@ function withForecast(data, forecasts, hass, style, onLoad) {
  * (see wrapTooltip) and the legend (which lists the statistics only).
  * ------------------------------------------------------------------------ */
 
+// The hours and blocks the integration calculated (the same as the sensors):
+// { data, at, pending, waiters }. Refreshed every 5 minutes.
+const HOURS_CACHE = { data: null, at: 0, pending: false, waiters: new Set() };
+
+function backendHours(hass, onLoad) {
+  const cache = HOURS_CACHE;
+  const fresh = cache.at && Date.now() - cache.at < 5 * 60000;
+  if (onLoad && !fresh) cache.waiters.add(onLoad);
+  if (!fresh && !cache.pending && hass?.callWS) {
+    cache.pending = true;
+    hass
+      .callWS({ type: "energy_price_graph/hours" })
+      .then((res) => {
+        cache.data = res || null;
+      })
+      .catch(() => {
+        cache.data = null; // integration not loaded or older
+      })
+      .finally(() => {
+        cache.pending = false;
+        cache.at = Date.now();
+        const waiters = [...cache.waiters];
+        cache.waiters.clear();
+        if (cache.data) waiters.forEach((fn) => { try { fn(); } catch (e) { /* ignore */ } });
+      });
+  }
+  return cache.data;
+}
+
+/**
+ * Replace the hours of the days the integration knows (today and tomorrow)
+ * by its hours, so the bands in the graph are the hours of the sensors.
+ * Other days keep the hours calculated from the prices in the graph.
+ */
+function mergeBackendHours(calculated, isoHours) {
+  const known = (isoHours || []).map((h) => Date.parse(h)).filter((t) => Number.isFinite(t));
+  if (!known.length) return calculated;
+  const days = new Set(known.map((t) => localMidnight(t)));
+  const out = new Set([...calculated].filter((t) => !days.has(localMidnight(t))));
+  known.forEach((t) => out.add(t));
+  return out;
+}
+
 /** Finite [timestamp, value] points of a series (gaps and nulls removed). */
 function seriesPoints(series) {
   const out = [];
@@ -1404,9 +1485,52 @@ function withOverlays(data, ov, style, now = Date.now(), range = null) {
       const data = runData(points.map(([t]) => [t, top]), inside);
       out.push({ ...area(id, data, color), smooth: false, step: false, z: 0 });
     };
-    const cheap = cheapestHourSet(points, ov.cheapest);
+    let cheap = cheapestHourSet(points, ov.cheapest);
+    let dear = expensiveHourSet(points, ov.expensive, cheap);
+    const known = ov.hoursData;
+    if (known && known.cheapest_count === ov.cheapest && known.expensive_count === ov.expensive) {
+      cheap = mergeBackendHours(cheap, known.cheapest);
+      dear = mergeBackendHours(dear, known.expensive);
+      // An hour is never both (a day of which only one kind is known).
+      dear = new Set([...dear].filter((t) => !cheap.has(t)));
+    }
     band("cheapest", cheap, c.good || "#43a047");
-    band("expensive", expensiveHourSet(points, ov.expensive, cheap), c.warn || "#ffa600");
+    band("expensive", dear, c.warn || "#ffa600");
+  }
+  if (ov.hoursData?.block_count > 0 && medianStep(points) <= HOUR) {
+    // The cheapest and the most expensive block of consecutive hours: a
+    // thick line along the top with its name.
+    const top = yMax > 0 ? yMax : yMin;
+    const block = (id, startIso, color, text) => {
+      const run = blockSpan(startIso, ov.hoursData.block_count);
+      if (!run || run[1] <= x0 || run[0] >= x1) return;
+      const from = Math.max(run[0], x0);
+      out.push({
+        ...line(`block-${id}`, [], color, "solid", 3),
+        z: 4,
+        // The name is drawn at the first point; a symbol of size 0 is needed
+        // for the chart to draw a label at all.
+        symbol: "circle",
+        symbolSize: 0,
+        showSymbol: true,
+        data: [
+          {
+            value: [from, top],
+            label: {
+              show: !!text,
+              formatter: String(text || ""),
+              position: "right",
+              offset: [2, 10],
+              color,
+              fontSize: 12,
+            },
+          },
+          [Math.min(run[1], x1), top],
+        ],
+      });
+    };
+    block("cheapest", ov.hoursData.block_start, c.good || "#43a047", ov.blockLabels?.cheapest);
+    block("expensive", ov.hoursData.expensive_block_start, c.warn || "#ffa600", ov.blockLabels?.expensive);
   }
   if (hasNegative) {
     out.push(area("negative", points.map(([t, v]) => [t, Math.min(v, 0)]), c.bad || "#db4437"));
@@ -1809,7 +1933,9 @@ function patchChartBase(cls) {
             data = withForecast(data, cfg[FORECAST_KEY], hass, style, () => refreshChart(this));
           }
           if (cfg?.[OVERLAY_KEY]) {
-            data = withOverlays(data, cfg[OVERLAY_KEY], style, Date.now(), axisRange(this.options));
+            const ov = cfg[OVERLAY_KEY];
+            const hoursData = ov.backend ? backendHours(hass, () => refreshChart(this)) : null;
+            data = withOverlays(data, { ...ov, hoursData }, style, Date.now(), axisRange(this.options));
           }
           if (cfg?.[COMPARE_KEY]) data = compareFor(card, this, data, style);
           this.data = data;
@@ -2543,6 +2669,10 @@ class EnergyPriceAverageCard extends (globalThis.HTMLElement ?? class {}) {
     return {};
   }
 
+  static getConfigForm() {
+    return editorForm(false);
+  }
+
   _subscribe() {
     if (this._unsub || !this._hass || !this._config) return;
     if (!this._config.labels) {
@@ -2963,6 +3093,10 @@ class EnergyPriceHoursCard extends (globalThis.HTMLElement ?? class {}) {
 
   static getStubConfig() {
     return {};
+  }
+
+  static getConfigForm() {
+    return editorForm(false);
   }
 
   /** Follow the Energy date picker (the day that is shown changes with it). */
@@ -3460,6 +3594,10 @@ class EnergyPriceWaterCard extends (globalThis.HTMLElement ?? class {}) {
     return {};
   }
 
+  static getConfigForm() {
+    return editorForm(false);
+  }
+
   _subscribe() {
     if (this._unsub || !this._hass || !this._config) return;
     if (!this._config.labels) {
@@ -3767,6 +3905,10 @@ class EnergyPriceGraphCard extends (globalThis.HTMLElement ?? class {}) {
     return { kind: "electricity" };
   }
 
+  static getConfigForm() {
+    return editorForm(true);
+  }
+
   disconnectedCallback() {
     clearTimeout(this._hint);
   }
@@ -3788,11 +3930,7 @@ class EnergyPriceGraphCard extends (globalThis.HTMLElement ?? class {}) {
       if (config !== this._config) return; // changed meanwhile
       const L = labels(this._hass);
       if (!cfg || !cfg.type) {
-        this._message(
-          gas
-            ? "Energy Price Graph: no gas price sensor in the Energy settings."
-            : "Energy Price Graph: no electricity price sensor in the Energy settings."
-        );
+        this._message(`Energy Price Graph: ${gas ? L.noGasSensor : L.noPriceSensor}`);
         return;
       }
       if (config.collection_key) cfg.collection_key = config.collection_key;
@@ -3922,7 +4060,9 @@ export {
   forecastPoints,
   forecastScale,
   gridStatIds,
+  editorForm,
   hourRuns,
+  mergeBackendHours,
   compareSentence,
   helpPanel,
   cardTop,

@@ -25,7 +25,14 @@ import {
   forecastScale,
   energySources,
   gridStatIds,
+  blockSpan,
+  cardTop,
+  compareSentence,
+  editorForm,
+  helpPanel,
+  hourBars,
   hourRuns,
+  mergeBackendHours,
   hourlyPrices,
   levelFor,
   marketPeriod,
@@ -1071,5 +1078,143 @@ describe("weightedMean", () => {
     assert.equal(weightedMean([{ start: 0, mean: 1 }, { start: 10, mean: 3 }]), 2);
     assert.equal(weightedMean([]), null);
     assert.equal(weightedMean([{ start: 0, end: 10, mean: null }]), null);
+  });
+});
+
+describe("blocks and the hours of the integration in the graph", () => {
+  const colors = { good: "#0f0", warn: "#fa0", bad: "#f00", muted: "#888" };
+  const series = (prices) => [{ id: "sensor.price-mean", type: "line", xAxisIndex: 1, data: day(prices) }];
+  const prices = Array.from({ length: 24 }, (_, i) => 0.2 + i / 100);
+  const iso = (h) => new Date(T0 + h * HOUR).toISOString();
+  const base = { reference: "sensor.price", now: false, average: false, cheapest: 2, expensive: 2, negative: false, colors };
+
+  it("draws the cheapest and the most expensive block with their names", () => {
+    const hoursData = {
+      cheapest_count: 2, expensive_count: 2, cheapest: [], expensive: [],
+      block_count: 3, block_start: iso(4), expensive_block_start: iso(20),
+    };
+    const ov = { ...base, hoursData, blockLabels: { cheapest: "Cheapest block", expensive: "Most expensive block" } };
+    const out = withOverlays(series(prices), ov, "stepped");
+    const cheap = out.find((s) => s.id === "epg-overlay-block-cheapest");
+    assert.equal(cheap.data[0].value[0], T0 + 4 * HOUR);
+    assert.equal(cheap.data[1][0], T0 + 7 * HOUR);
+    assert.ok(Math.abs(cheap.data[0].value[1] - 0.43) < 1e-9 && Math.abs(cheap.data[1][1] - 0.43) < 1e-9);
+    assert.equal(cheap.data[0].label.formatter, "Cheapest block");
+    assert.equal(cheap.data[0].label.show, true);
+    assert.equal(cheap.lineStyle.width, 3);
+    assert.deepEqual(cheap.tooltip, { show: false });
+    const dear = out.find((s) => s.id === "epg-overlay-block-expensive");
+    assert.equal(dear.data[0].label.formatter, "Most expensive block");
+    assert.equal(dear.color, "#fa0");
+  });
+
+  it("leaves out a block outside the graph and all blocks when the option is off", () => {
+    const tomorrow = { cheapest_count: 2, expensive_count: 2, block_count: 3, block_start: iso(30) };
+    let out = withOverlays(series(prices), { ...base, hoursData: tomorrow }, "stepped");
+    assert.ok(!out.some((s) => String(s.id).includes("block")));
+    const off = { cheapest_count: 2, expensive_count: 2, block_count: 0, block_start: iso(4) };
+    out = withOverlays(series(prices), { ...base, hoursData: off }, "stepped");
+    assert.ok(!out.some((s) => String(s.id).includes("block")));
+  });
+
+  it("marks the hours of the integration instead of its own for the days it knows", () => {
+    // From the prices: 00:00-02:00 cheapest. The integration says 05:00 and 06:00.
+    const hoursData = { cheapest_count: 2, expensive_count: 2, cheapest: [iso(5), iso(6)], expensive: [iso(22), iso(23)] };
+    const out = withOverlays(series(prices), { ...base, hoursData }, "stepped");
+    const cheapest = out.find((s) => s.id === "epg-overlay-cheapest");
+    assert.equal(cheapest.data[0][0], T0 + 5 * HOUR);
+    // Other settings than the graph uses: the hours of the graph are kept.
+    const other = withOverlays(series(prices), { ...base, hoursData: { ...hoursData, cheapest_count: 3 } }, "stepped");
+    assert.equal(other.find((s) => s.id === "epg-overlay-cheapest").data[0][0], T0);
+  });
+
+  it("mergeBackendHours only replaces the days that are known", () => {
+    const calculated = new Set([T0 - 20 * HOUR, T0 + HOUR]);
+    const out = mergeBackendHours(calculated, [iso(5)]);
+    assert.deepEqual([...out].sort((a, b) => a - b), [T0 - 20 * HOUR, T0 + 5 * HOUR]);
+    assert.equal(mergeBackendHours(calculated, []), calculated);
+  });
+});
+
+describe("hours card as a price strip", () => {
+  it("gives a bar per hour with its kind and height", () => {
+    const prices = new Map([[T0, 0.1], [T0 + HOUR, 0.3], [T0 + 2 * HOUR, 0.2]]);
+    const bars = hourBars(T0, T0 + 4 * HOUR, prices, { cheapest: [T0], expensive: [T0 + HOUR] });
+    assert.deepEqual(bars.map((b) => b.kind), ["cheapest", "expensive", null, null]);
+    assert.deepEqual(bars.map((b) => b.price), [0.1, 0.3, 0.2, null]);
+    // The cheapest hour keeps a floor, the most expensive one is full height.
+    assert.equal(bars[0].height, 0.15);
+    assert.equal(bars[1].height, 1);
+    assert.ok(Math.abs(bars[2].height - 0.575) < 1e-9);
+    assert.equal(bars[3].height, 0);
+  });
+
+  it("handles a flat price, no prices and a day of 23 hours", () => {
+    const flat = hourBars(T0, T0 + 2 * HOUR, new Map([[T0, 0.2], [T0 + HOUR, 0.2]]), {});
+    assert.deepEqual(flat.map((b) => b.height), [0.6, 0.6]);
+    assert.ok(hourBars(T0, T0 + 2 * HOUR, new Map(), null).every((b) => b.price == null && b.height === 0));
+    // 28 March 2027 (clock forward) in Europe/Amsterdam has 23 hours.
+    const start = new Date(2027, 2, 28).getTime();
+    assert.equal(hourBars(start, nextMidnight(start), new Map(), {}).length, 23);
+    const autumn = new Date(2027, 9, 31).getTime();
+    assert.equal(hourBars(autumn, nextMidnight(autumn), new Map(), {}).length, 25);
+  });
+
+  it("blockSpan gives the start and end of a block", () => {
+    const start = new Date(T0 + 12 * HOUR).toISOString();
+    assert.deepEqual(blockSpan(start, 3), [T0 + 12 * HOUR, T0 + 15 * HOUR]);
+    assert.equal(blockSpan(null, 3), null);
+    assert.equal(blockSpan(start, 0), null);
+    assert.equal(blockSpan("nonsense", 3), null);
+  });
+});
+
+describe("explanation and summary of the cards", () => {
+  const pct = (v) => `${Math.round(v * 100)}%`;
+
+  it("compareSentence picks the sentence and fills in the percentage", () => {
+    assert.equal(compareSentence(0.2, 0.25, false, "less {p}", "more {p}", pct), "less 20%");
+    assert.equal(compareSentence(0.3, 0.25, false, "less {p}", "more {p}", pct), "more 20%");
+    // Export: higher is better.
+    assert.equal(compareSentence(0.3, 0.25, true, "above {p}", "below {p}", pct), "above 20%");
+    assert.equal(compareSentence(0.05, 0.1, true, "above {p}", "below {p}", pct), "below 50%");
+  });
+
+  it("compareSentence is empty without a clear difference or without data", () => {
+    assert.equal(compareSentence(0.25, 0.25, false, "a {p}", "b {p}", pct), "");
+    assert.equal(compareSentence(null, 0.25, false, "a {p}", "b {p}", pct), "");
+    assert.equal(compareSentence(0.2, 0, false, "a {p}", "b {p}", pct), "");
+    assert.equal(compareSentence(0.2, 0.25, false, undefined, undefined, pct), "");
+  });
+
+  it("helpPanel leaves out entries without a text and escapes the rest", () => {
+    assert.equal(helpPanel([["You", ""], ["Market", null]]), "");
+    const html = helpPanel([["You", "a < b"], ["Timing", ""]]);
+    assert.ok(html.includes("<dt>You</dt><dd>a &#60; b</dd>"));
+    assert.ok(!html.includes("Timing"));
+  });
+
+  it("cardTop only has the button when there is something to explain", () => {
+    assert.ok(!cardTop("Average price", "Explanation", false, false).includes("<button"));
+    const top = cardTop("Average price", "Explanation", true, true);
+    assert.ok(top.includes('aria-label="Explanation"') && top.includes('aria-expanded="true"'));
+    assert.equal(cardTop("", "Explanation", false, false), "");
+  });
+});
+
+describe("visual editor of the cards", () => {
+  it("offers the kind of graph only for the graph card", () => {
+    const graph = editorForm(true);
+    assert.deepEqual(graph.schema.map((f) => f.name), ["kind", "title", "collection_key"]);
+    assert.deepEqual(graph.schema[0].selector.select.options.map((o) => o.value), ["electricity", "gas"]);
+    assert.deepEqual(editorForm(false).schema.map((f) => f.name), ["title", "collection_key"]);
+  });
+
+  it("names every field", () => {
+    const form = editorForm(true);
+    for (const field of form.schema) {
+      const label = form.computeLabel(field);
+      assert.ok(label && label !== field.name, field.name);
+    }
   });
 });

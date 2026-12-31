@@ -5,6 +5,32 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.2b2] - 2026-12-31
+
+### Added
+
+- The cheapest and the most expensive block of consecutive hours are shown in the price graph, as a thick line along the top with its name, and on the hours card. The option *Cheapest block of consecutive hours* is now *Cheapest and most expensive block of consecutive hours*.
+- The hours card shows the prices of the day as a strip of 24 hours, with the cheapest and most expensive hours coloured, the blocks below it and a line at the current time. Hover over (or tap) any hour to see its price.
+- The average price card and the water costs card open with one sentence that says how you did (for example *You paid 12% less than the market average*), and show the timing and the comparison with the previous period as bars.
+- An **i** button on the average price card and the water costs card explains the figures. It replaces the explanations that only showed when hovering with a mouse, so they can now be read on a phone and with a keyboard.
+- Options: a step *Check what was found* that shows the price sensors found in the Energy settings, whether the cheapest hours and the upcoming prices are known and whether the graph is active in the browser.
+- A visual editor for the cards on your own dashboards (kind of graph, title and the key of the date picker), instead of YAML only.
+
+### Changed
+
+- The options open as a menu with one page per subject, instead of one long form with collapsed sections. No option was removed or renamed.
+- The sensors of a feature that is off are no longer created, instead of being unavailable all the time: the export sensors without export in the Energy settings, the hours sensors while the number of hours is 0 and *Cheapest block start* while the block is 0. They appear (or disappear) by themselves when the Energy settings or the options change.
+- The bands of the cheapest and most expensive hours of today and tomorrow in the graph use the hours the integration calculated, so the graph, the hours card and the sensors always mark the same hours.
+- The messages of the price graph card on your own dashboard when no price sensor is set are translated.
+
+### Fixed
+
+- Home Assistant 2027.1: the frontend module now also reads the new format of the Energy settings when it looks for the price sensors and the grid and water sources, like the sensors do since 1.9.2b1.
+- Days on which the clock changes: on the day in autumn with 25 hours the two hours with the same clock time were treated as one, and runs of hours around the change could be split or joined wrongly. Hours are now kept apart correctly.
+- Tibber with more than one home: the upcoming prices of the first home were always used. The home that belongs to the price sensor is used now.
+- The market average on the average price card counted a short period (for example the current, unfinished hour) as much as a full one. Periods are now weighted by their length.
+- The average price card and the water costs card kept retrying every half second, without end, on a dashboard without an Energy date picker. They now slow down after ten seconds.
+
 ## [1.9.2b1] - 2026-12-31
 
 ### Fixed

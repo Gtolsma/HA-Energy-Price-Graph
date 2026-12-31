@@ -56,7 +56,7 @@
           "cheapest_hours": "Fremhev de billigste timene per dag",
           "expensive_hours": "Fremhev de dyreste timene per dag",
           "show_hours_card": "Vis kortet med billige og dyre timer",
-          "block_hours": "Billigste blokk med sammenhengende timer",
+          "block_hours": "Billigste og dyreste blokk med sammenhengende timer",
           "highlight_negative": "Fremhev negative priser"
         },
         "data_description": {
@@ -64,8 +64,8 @@
           "show_average_line": "Vannrett prikket linje ved gjennomsnittlig importpris for den viste perioden (inkludert kommende priser).",
           "cheapest_hours": "Farger døgnets N billigste timer (0 = av), for eksempel for å planlegge vaskemaskinen eller lading. Bare for dager der (nesten) alle prisene er kjent, med prognose altså også i dag og i morgen.",
           "expensive_hours": "Farger døgnets N dyreste timer oransje (0 = av), for eksempel for å unngå stort forbruk eller for å lade ut et hjemmebatteri. En time markeres aldri som både billigst og dyrest.",
-          "show_hours_card": "Kort over Gjennomsnittspris på fanen Strøm med dagens billigste og dyreste timer som stolper. Vises bare når minst én av de to glidebryterne ovenfor er stilt inn.",
-          "block_hours": "Finner den billigste rekken med N timer på rad (0 = av), for eksempel for vaskemaskin eller oppvaskmaskin. Brukes av sensoren Start for billigste blokk, med start, slutt og snittpris.",
+          "show_hours_card": "Kort over Gjennomsnittspris på fanen Strøm med dagens priser som en stripe på 24 timer, med de billigste og dyreste timene og blokkene markert. Vises bare når minst én av de tre glidebryterne ovenfor er stilt inn.",
+          "block_hours": "Finner den billigste og den dyreste rekken med N timer på rad (0 = av), for eksempel for vaskemaskin eller oppvaskmaskin. Begge vises i grafen og på timekortet. Sensoren Start for billigste blokk gir start, slutt og snittpris for den billigste blokken.",
           "highlight_negative": "Farger området under null og tegner en nullinje når prisen er negativ."
         }
       },
