@@ -1,7 +1,7 @@
 // Tests for the pure functions of the frontend module.
 // Run with `npm test` (sets TZ=Europe/Amsterdam, so day boundaries are fixed).
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
 import {
   cheapestHourSet,
@@ -27,7 +27,9 @@ import {
   gridStatIds,
   blockNames,
   blockSpan,
+  PATCHED,
   patchStrategy,
+  watchActive,
   cardTop,
   compareSentence,
   editorForm,
@@ -1301,5 +1303,99 @@ describe("Gas and Water tab of Home Assistant 2027.1", () => {
   it("still handles the separate strategies of older versions", async () => {
     assert.equal((await cards("gas-view-strategy", {})).length, 4);
     assert.equal((await cards("water-view-strategy", {})).length, 4);
+  });
+});
+
+describe("watchActive", () => {
+  const BUILT = "hui-energy-usage-graph-card";
+  const PREFS = { energy_sources: [{ type: "grid", stat_energy_from: "sensor.in" }] };
+  const GLOBALS = ["location", "document", "customElements"];
+  let saved, patched, sent, page;
+
+  beforeEach(() => {
+    saved = GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+    patched = [...PATCHED];
+    PATCHED.clear();
+    sent = [];
+    page = { path: "/energy/electricity", hidden: false, cards: [BUILT], prefs: PREFS };
+    const hass = {
+      callWS: async (msg) => {
+        if (msg.type !== "energy/get_prefs") return void sent.push(msg.status);
+        if (!page.prefs) throw new Error("no connection");
+        return page.prefs;
+      },
+    };
+    const fakes = {
+      location: { get pathname() { return page.path; } },
+      document: { get hidden() { return page.hidden; }, querySelector: () => ({ hass }) },
+      customElements: { get: (tag) => (page.cards.includes(tag) ? class {} : undefined) },
+    };
+    for (const name of GLOBALS) {
+      Object.defineProperty(globalThis, name, { value: fakes[name], configurable: true, writable: true });
+    }
+    mock.timers.enable({ apis: ["setInterval"] });
+  });
+
+  afterEach(() => {
+    mock.timers.reset();
+    PATCHED.clear();
+    patched.forEach((key) => PATCHED.add(key));
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
+  });
+
+  /** Let the time pass, with room for the calls in between. */
+  async function pass(seconds) {
+    for (let i = 0; i < seconds; i += 5) {
+      mock.timers.tick(5000);
+      await new Promise((done) => setImmediate(done));
+    }
+  }
+
+  // One test for everything that must not report: a report is only sent once
+  // per page, so the test that does report comes last.
+  it("says nothing on tabs without our cards or while a tab is not shown yet", async () => {
+    watchActive();
+    for (const path of ["/energy/now", "/energy/setup", "/energy/heat", "/lovelace/0", "/energy-custom"]) {
+      page.path = path;
+      await pass(60);
+    }
+    page.path = "/energy/electricity";
+    page.cards = []; // still loading
+    await pass(60);
+    page.cards = [BUILT];
+    page.hidden = true;
+    await pass(60);
+    page.hidden = false;
+    await pass(15); // just opened
+    page.path = "/energy/now";
+    await pass(60);
+    page.path = "/energy/electricity";
+    await pass(15);
+    PATCHED.add("electricity"); // works after all
+    await pass(60);
+    assert.deepEqual(sent, []);
+  });
+
+  it("says nothing without a grid source", async () => {
+    page.prefs = { energy_sources: [{ type: "gas", stat_energy_from: "sensor.gas" }] };
+    watchActive();
+    await pass(60);
+    assert.deepEqual(sent, []);
+  });
+
+  it("reports once when an extended tab stays without our cards, also after the Now tab", async () => {
+    page.path = "/energy/now";
+    page.prefs = null;
+    watchActive();
+    await pass(60);
+    page.path = "/energy/electricity";
+    await pass(20); // the settings cannot be read yet
+    assert.deepEqual(sent, []);
+    page.prefs = PREFS;
+    await pass(60);
+    assert.deepEqual(sent, ["not_active"]);
   });
 });

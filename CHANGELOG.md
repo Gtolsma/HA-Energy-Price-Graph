@@ -5,19 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.9.2b3] - 2026-12-31
-
-### Changed
-
-- Internal: the source of the frontend module is split into files per subject (`frontend/src`) and built into the same single file as before. The texts of the cards are in one file per language, and the integration and the frontend module read the names of the price fields from one list. Nothing changes in how the graph and the cards work.
-
-### Fixed
-
-- Home Assistant 2027.1: the gas price graph on the Gas tab and the water costs card on the Water tab were missing, because these tabs are now built in a new way. Older versions keep working as before.
-- The names of the cheapest and most expensive block in the price graph are now above the prices, so the price line no longer runs through them. They stay inside the graph and do not overlap each other, also with a short block or on a phone.
-- The explanation of the option *Show the cheap and expensive hours card* said that the three options it depends on are above it, while one of them is below it. It now names them.
-
-## [1.9.2b2] - 2026-12-31
+## [1.9.2] - 2027-01-02
 
 ### Added
 
@@ -34,20 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sensors of a feature that is off are no longer created, instead of being unavailable all the time: the export sensors without export in the Energy settings, the hours sensors while the number of hours is 0 and *Cheapest block start* while the block is 0. They appear (or disappear) by themselves when the Energy settings or the options change.
 - The bands of the cheapest and most expensive hours of today and tomorrow in the graph use the hours the integration calculated, so the graph, the hours card and the sensors always mark the same hours.
 - The messages of the price graph card on your own dashboard when no price sensor is set are translated.
-
-### Fixed
-
-- Home Assistant 2027.1: the frontend module now also reads the new format of the Energy settings when it looks for the price sensors and the grid and water sources, like the sensors do since 1.9.2b1.
-- Days on which the clock changes: on the day in autumn with 25 hours the two hours with the same clock time were treated as one, and runs of hours around the change could be split or joined wrongly. Hours are now kept apart correctly.
-- Tibber with more than one home: the upcoming prices of the first home were always used. The home that belongs to the price sensor is used now.
-- The market average on the average price card counted a short period (for example the current, unfinished hour) as much as a full one. Periods are now weighted by their length.
-- The average price card and the water costs card kept retrying every half second, without end, on a dashboard without an Energy date picker. They now slow down after ten seconds.
-
-## [1.9.2b1] - 2026-12-31
+- Internal: the source of the frontend module is split into files per subject (`frontend/src`) and built into the same single file as before. The texts of the cards are in one file per language, and the integration and the frontend module read the names of the price fields from one list. Nothing changes in how the graph and the cards work.
 
 ### Fixed
 
 - Home Assistant 2027.1: all sensors were unavailable, and the cheapest and most expensive hours were missing, because the Energy settings are stored in a new format. The integration now reads both the new and the old format.
+- Home Assistant 2027.1: the gas price graph on the Gas tab and the water costs card on the Water tab were missing, because these tabs are now built in a new way. Older versions keep working as before.
+- Home Assistant 2027.1: the frontend module now also reads the new format of the Energy settings when it looks for the price sensors and the grid and water sources.
+- Days on which the clock changes: on the day in autumn with 25 hours the two hours with the same clock time were treated as one, and runs of hours around the change could be split or joined wrongly. Hours are now kept apart correctly.
+- Tibber with more than one home: the upcoming prices of the first home were always used. The home that belongs to the price sensor is used now.
+- The market average on the average price card counted a short period (for example the current, unfinished hour) as much as a full one. Periods are now weighted by their length.
+- The average price card and the water costs card kept retrying every half second, without end, on a dashboard without an Energy date picker. They now slow down after ten seconds.
+- The repair message *The price graph could not be added to the Energy dashboard* appeared although nothing was wrong, when the *Now* tab of the Energy dashboard was the first one opened and stayed open for 20 seconds. That tab never has a price graph. The message now only appears when a tab that should have the graph stays without it.
 
 ## [1.9.1] - 2026-12-02
 
