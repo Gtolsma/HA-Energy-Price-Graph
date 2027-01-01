@@ -28,20 +28,59 @@ export function report(hass, status, view, error) {
     .catch(() => {}); // integration not loaded or older: ignore
 }
 
+/** The tabs that get our cards; "" is the single view of older versions. */
+const TABS = ["", "overview", "electricity", "gas", "water"];
+
+/** Cards of Home Assistant on those tabs: one of them shows a tab is built. */
+const BUILT_IN_CARDS = [
+  "hui-energy-usage-graph-card",
+  "hui-energy-sources-table-card",
+  "hui-energy-gas-graph-card",
+  "hui-energy-water-graph-card",
+  "hui-energy-resource-graph-card",
+];
+
+const CHECK_EVERY = 5000;
+const CHECKS = 4;
+
+/** Whether a tab of the Energy dashboard that should have our cards is shown. */
+export function onExtendedTab() {
+  const [, panel, tab = ""] = location.pathname.split("/");
+  return (
+    panel === "energy" &&
+    TABS.includes(tab) &&
+    !document.hidden &&
+    BUILT_IN_CARDS.some((tag) => customElements.get(tag))
+  );
+}
+
 /**
- * When the Energy panel is open but none of the strategies could be patched,
- * the frontend internals have changed. Only report this when the energy
- * settings have a grid source, otherwise the panel may just show its setup.
+ * When a tab that should have our cards stays open but none of the strategies
+ * could be patched, the frontend internals have changed. Other tabs (Now, the
+ * setup) never load those strategies, so they say nothing. Only report this
+ * when the energy settings have a grid source.
  */
-export async function checkActive() {
-  if (PATCHED.size || !location.pathname.startsWith("/energy")) return;
-  const hass = document.querySelector("home-assistant")?.hass;
-  if (!hass?.callWS) return;
-  try {
-    const prefs = await hass.callWS({ type: "energy/get_prefs" });
+export function watchActive() {
+  let seen = 0;
+  const timer = setInterval(async () => {
+    if (PATCHED.size) {
+      clearInterval(timer);
+      return;
+    }
+    seen = onExtendedTab() ? seen + 1 : 0;
+    if (seen < CHECKS) return;
+    seen = 0;
+    const hass = document.querySelector("home-assistant")?.hass;
+    if (!hass?.callWS) return;
+    let prefs;
+    try {
+      prefs = await hass.callWS({ type: "energy/get_prefs" });
+    } catch (e) {
+      return; // no connection or no energy settings yet: try again later
+    }
+    if (PATCHED.size) return;
+    clearInterval(timer);
     if (!energySources(prefs).some((s) => s.kind === "grid")) return;
-  } catch (e) {
-    return;
-  }
-  report(hass, "not_active", null, "Energy dashboard strategies not found");
+    report(hass, "not_active", null, "Energy dashboard strategies not found");
+  }, CHECK_EVERY);
 }

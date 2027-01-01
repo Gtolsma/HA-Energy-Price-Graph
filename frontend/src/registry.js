@@ -8,7 +8,7 @@ import { patchStatisticsCard } from "./chart/patch-card.js";
 import { patchChartBase } from "./chart/patch-chart.js";
 import { AVG_CARD, GRAPH_CARD, HOURS_CARD, MARK, TAG, WATER_CARD } from "./constants.js";
 import { extendView, TARGETS } from "./inject.js";
-import { checkActive, PATCHED, report } from "./report.js";
+import { PATCHED, report, watchActive } from "./report.js";
 
 export function patchStrategy(tag, ctor) {
   const target = TARGETS[tag];
@@ -85,7 +85,7 @@ export function installRegistryHooks() {
     watching = true;
     reg
       .whenDefined("ha-panel-energy")
-      .then(() => setTimeout(checkActive, 20000))
+      .then(watchActive)
       .catch(() => {});
   }
 }

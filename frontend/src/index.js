@@ -79,3 +79,4 @@ export {
   weightedMean,
 } from "./prices.js";
 export { patchStrategy } from "./registry.js";
+export { PATCHED, watchActive } from "./report.js";

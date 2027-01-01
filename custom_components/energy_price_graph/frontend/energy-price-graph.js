@@ -3308,17 +3308,43 @@ function report(hass, status, view, error) {
   }).catch(() => {
   });
 }
-async function checkActive() {
-  if (PATCHED.size || !location.pathname.startsWith("/energy")) return;
-  const hass = document.querySelector("home-assistant")?.hass;
-  if (!hass?.callWS) return;
-  try {
-    const prefs = await hass.callWS({ type: "energy/get_prefs" });
+var TABS = ["", "overview", "electricity", "gas", "water"];
+var BUILT_IN_CARDS = [
+  "hui-energy-usage-graph-card",
+  "hui-energy-sources-table-card",
+  "hui-energy-gas-graph-card",
+  "hui-energy-water-graph-card",
+  "hui-energy-resource-graph-card"
+];
+var CHECK_EVERY = 5e3;
+var CHECKS = 4;
+function onExtendedTab() {
+  const [, panel, tab = ""] = location.pathname.split("/");
+  return panel === "energy" && TABS.includes(tab) && !document.hidden && BUILT_IN_CARDS.some((tag) => customElements.get(tag));
+}
+function watchActive() {
+  let seen = 0;
+  const timer = setInterval(async () => {
+    if (PATCHED.size) {
+      clearInterval(timer);
+      return;
+    }
+    seen = onExtendedTab() ? seen + 1 : 0;
+    if (seen < CHECKS) return;
+    seen = 0;
+    const hass = document.querySelector("home-assistant")?.hass;
+    if (!hass?.callWS) return;
+    let prefs;
+    try {
+      prefs = await hass.callWS({ type: "energy/get_prefs" });
+    } catch (e) {
+      return;
+    }
+    if (PATCHED.size) return;
+    clearInterval(timer);
     if (!energySources(prefs).some((s) => s.kind === "grid")) return;
-  } catch (e) {
-    return;
-  }
-  report(hass, "not_active", null, "Energy dashboard strategies not found");
+    report(hass, "not_active", null, "Energy dashboard strategies not found");
+  }, CHECK_EVERY);
 }
 
 // frontend/src/registry.js
@@ -3378,7 +3404,7 @@ function installRegistryHooks() {
   });
   if (!watching) {
     watching = true;
-    reg.whenDefined("ha-panel-energy").then(() => setTimeout(checkActive, 2e4)).catch(() => {
+    reg.whenDefined("ha-panel-energy").then(watchActive).catch(() => {
     });
   }
 }
@@ -3440,6 +3466,7 @@ if (globalThis.window?.customElements) {
   setTimeout(() => clearInterval(hookTimer), 12e4);
 }
 export {
+  PATCHED,
   axisRange,
   blockNames,
   blockSpan,
@@ -3489,6 +3516,7 @@ export {
   sumChange,
   timeWeightedMean,
   timingShares,
+  watchActive,
   waterPeriod,
   waterSources,
   weightedMean,
